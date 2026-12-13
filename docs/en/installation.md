@@ -37,7 +37,7 @@ bash install.sh --skip-system-deps --no-services
 
 `--skip-system-deps` assumes prerequisites are already installed. `--no-services` prepares files without installing/enabling systemd services. `--skip-models` is for packaging/testing; voice service is not ready until models are downloaded. `--dry-run` performs no installation, writes, downloads or service changes. `--yes` suppresses speech questions; a first unattended install requires `SPOOFOOGLE_PANEL_PASSWORD` in the environment (at least 12 characters). Supply it through your own secret manager or hidden shell prompt, not a command containing the literal password.
 
-Prerequisites installed by apt: python3-venv, python3-dev, build-essential, iproute2, nftables, libsndfile1 and ffmpeg. A custom Python may also need its matching venv/dev packages.
+Prerequisites installed by apt: python3-venv, python3-dev, build-essential, iproute2, nftables, libsndfile1, ffmpeg, polkitd and libpcap0.8t64. libpcap is required by Scapy to compile packet filters. A custom Python may also need its matching venv/dev packages.
 
 Models are selected from a bounded public catalog. Piper downloads use a fixed repository revision, sizes and checksums, followed by a synthesis check. Whisper downloads resolve an explicit repository revision and are loaded locally before publication. Downloaded model provenance is saved beside the weights. Read the selected Piper model card before redistributing it.
 
