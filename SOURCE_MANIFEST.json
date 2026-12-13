@@ -72,7 +72,7 @@
   {
     "path": "VERSION",
     "bytes": 14,
-    "sha256": "f4bc36b1bc06ec5b24bfb3dd13cb3af717e6acaed377f50e1c50f45b5c376c54"
+    "sha256": "3f547398c69cd6708301141385a2f3f391262e9e060c818b1b1f28484166aa51"
   },
   {
     "path": "app/acoustic_utterance.py",
@@ -652,7 +652,7 @@
   {
     "path": "app/panel/index.html",
     "bytes": 5842,
-    "sha256": "1ab51397d3c9247b40b928c2c54e3e46d9c9844a990897b07a9b6270a7a96fd9"
+    "sha256": "ecc3fe75bce294640b853086c4e07a036470fc0ac7bfd51876d14eea352d7403"
   },
   {
     "path": "app/panel/logo-mark.png",
@@ -1327,12 +1327,12 @@
   {
     "path": "package-lock.json",
     "bytes": 1218,
-    "sha256": "0ff6d16b56623d2bd90839fc95a96dde00c937361fb77250ddce0c3e88c4ee32"
+    "sha256": "5662f5f6c31871d19d85794666492e380cfad52a42abab08e4338f96e5316f58"
   },
   {
     "path": "package.json",
     "bytes": 428,
-    "sha256": "36a4dd99cbaed495caabea6fcccc59ff115b6610083a03e3d1ff9d4a791cbfe6"
+    "sha256": "8b58829a9ddee4f9838f8d7b770c365cd5e771aef511f9b22734aeff762b8fee"
   },
   {
     "path": "tests/bootstrap_fixtures.py",

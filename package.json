@@ -11,7 +11,7 @@
     "acorn": "8.15.0",
     "playwright-core": "1.65.2"
   },
-  "version": "0.8.0-alpha.5",
+  "version": "0.8.0-alpha.6",
   "license": "MIT",
   "engines": {
     "node": ">=22"
