@@ -53,6 +53,37 @@ class ClientHelloParserTests(unittest.TestCase):
    observer=diag.HandshakeObserver();observer.message('read',22,1,hello(host=f'host{index}.googleapis.com'));rows=diag.remember(rows,observer.finish('accepted'),now)
   self.assertEqual(len(rows),diag.MAX_SAMPLES)
   rows=diag.remember(rows,rows[-1],now);self.assertEqual(rows[-1]['count'],2)
+ def test_grease_rotation_does_not_evict_other_services(self):
+  now=time.time();rows=[]
+  other={'client_hello':diag.parse_client_hello(hello(host='play.googleapis.com')),'outcome':'accepted'}
+  rows=diag.remember(rows,other,now)
+  for index in range(diag.MAX_SAMPLES*3):
+   grease=f'0x{0x0a0a+0x1010*(index%16):04x}'
+   client=diag.parse_client_hello(hello(host='connectivitycheck.gstatic.com'))
+   for field in ('offered_versions','cipher_suites','signature_algorithms','supported_groups'):
+    client[field].insert(0,grease)
+   value={'client_hello':client,'outcome':'tls_error','error_reason':'SSLV3_ALERT_CERTIFICATE_UNKNOWN'}
+   rows=diag.remember(rows,value,now+index+1)
+  self.assertEqual(len(rows),2)
+  self.assertEqual(rows[0]['client_hello']['sni'],'play.googleapis.com')
+  self.assertEqual(rows[1]['count'],diag.MAX_SAMPLES*3)
+  self.assertEqual(rows[1]['first_seen'],now+1)
+  self.assertEqual(rows[1]['last_seen'],now+diag.MAX_SAMPLES*3)
+  self.assertEqual(rows[1]['client_hello']['offered_versions'][0],'0xfafa')
+  self.assertEqual(client['cipher_suites'][0],'0xfafa')
+ def test_grease_grouping_preserves_real_differences(self):
+  now=time.time();rows=[]
+  base={'client_hello':diag.parse_client_hello(hello()),'outcome':'accepted'}
+  base['client_hello']['cipher_suites'].insert(0,'0x1a1a')
+  rows=diag.remember(rows,base,now)
+  for cipher in ('0x2a2a','0x1a2a','0x2a1a','0x1303'):
+   client=dict(base['client_hello']);client['cipher_suites']=[cipher]+client['cipher_suites'][1:]
+   rows=diag.remember(rows,dict(base,client_hello=client),now)
+  self.assertEqual(len(rows),4)
+  self.assertEqual(rows[0]['count'],2)
+  rows=diag.remember(rows,dict(base,outcome='tls_error',error_reason='SSLV3_ALERT_CERTIFICATE_UNKNOWN'),now)
+  rows=diag.remember(rows,dict(base,server_context_host=HOST),now)
+  self.assertEqual(len(rows),6)
  def test_no_raw_hello_is_retained_by_observer(self):
   observer=diag.HandshakeObserver();observer.message('read',22,1,hello());observer.finish('accepted');before=dict(observer.__dict__)
   observer.message('read',23,23,b'private conversation');observer.message('read',22,1,hello(host='private.example'))
