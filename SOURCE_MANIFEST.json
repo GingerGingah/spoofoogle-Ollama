@@ -16,13 +16,63 @@
   },
   {
     "path": ".github/workflows/tests.yml",
-    "bytes": 2326,
-    "sha256": "78b6f57ca7d9c6fc57ed0161fcf61e294e6b6bfc6916bd439044eef9878b5ebe"
+    "bytes": 2387,
+    "sha256": "a90df1367bad3d42a7867a4c656be0da41d26d875c65fdb810776fab77d7c0ee"
   },
   {
     "path": ".gitignore",
     "bytes": 944,
     "sha256": "6a18fe4808dbe5faa03a589a3f40eb72611ebc0c426ae03b97bbc4a94060432a"
+  },
+  {
+    "path": "AUDIT_REPORT.md",
+    "bytes": 4991,
+    "sha256": "62669bbb6967bdf7cb882d7f5488e1adbb3fcf29996307c08aa584e7793bad67"
+  },
+  {
+    "path": "GENERIC_INSTALLATION.md",
+    "bytes": 985,
+    "sha256": "41ea3d0cd664e28fbfc8f7717649584aafbe36ba2aed95e7f1003c99bceb73c9"
+  },
+  {
+    "path": "LICENSE",
+    "bytes": 1080,
+    "sha256": "f31b2c40996c80d8326e41fa45cbdd61048a0a3e7752066ec30d3fb5c5b09b5a"
+  },
+  {
+    "path": "README.md",
+    "bytes": 19953,
+    "sha256": "3b44b613a35428c515d8f7cfe8c2acac2b072c383a06112535d40d5763386577"
+  },
+  {
+    "path": "README.pl.md",
+    "bytes": 19731,
+    "sha256": "c8dcc2785a56a74ef8f82c28c430568c599123b97cbe2c42da8b3bb01fd7c744"
+  },
+  {
+    "path": "RELEASE_CHECKLIST.md",
+    "bytes": 7083,
+    "sha256": "135ffc4ba61166aa3664fbec651619c9fe1a802e73840a870c871102b602258e"
+  },
+  {
+    "path": "SECURITY.md",
+    "bytes": 5188,
+    "sha256": "eeb2b99ddc9c2a9fa277ed01ecd4e69763115fca721f4d50b8e297a6d71d21d1"
+  },
+  {
+    "path": "THIRD_PARTY_NOTICES.md",
+    "bytes": 2073,
+    "sha256": "194a7fa4b607a684a9dbcc5a7320ba4939c3d9a7ca774bde0db688aa7436be2f"
+  },
+  {
+    "path": "UI_BACKEND_CONTRACT.md",
+    "bytes": 13517,
+    "sha256": "0c088f1993fc58a8df3fd7184617d21d96b779a2b967e17ae15f85ca870d0438"
+  },
+  {
+    "path": "VERSION",
+    "bytes": 14,
+    "sha256": "f4bc36b1bc06ec5b24bfb3dd13cb3af717e6acaed377f50e1c50f45b5c376c54"
   },
   {
     "path": "app/acoustic_utterance.py",
@@ -690,6 +740,11 @@
     "sha256": "2fc264e6f393de2f56a48c2f4dccc2d0d3c163cc696c8f64bb1eb2f8a87a1c49"
   },
   {
+    "path": "app/public_tls/README.md",
+    "bytes": 1063,
+    "sha256": "a3da4c325b4cf3ab13d5920ec9ab9a044a7621b40ec7965f7d398e58d7f5c5c6"
+  },
+  {
     "path": "app/public_tls/anchor.pem",
     "bytes": 859,
     "sha256": "36e68e205b53c67c7a013894e0d5c8583063468118d1ce78ecbc2200d1dd185c"
@@ -703,11 +758,6 @@
     "path": "app/public_tls/parent.pem",
     "bytes": 1257,
     "sha256": "413eae86ab8efa7fef7b45eaa0c8bf4ef278f4fb3e85a16ba8d24c397a848d29"
-  },
-  {
-    "path": "app/public_tls/README.md",
-    "bytes": 1063,
-    "sha256": "a3da4c325b4cf3ab13d5920ec9ab9a044a7621b40ec7965f7d398e58d7f5c5c6"
   },
   {
     "path": "app/reboot_mini_local.py",
@@ -906,8 +956,8 @@
   },
   {
     "path": "app/tls_client_hello.py",
-    "bytes": 13583,
-    "sha256": "d36a2a84d03648cc5307a4383fc00052039cfe4b7eb7011f7bc33bb957e4f392"
+    "bytes": 14181,
+    "sha256": "66ef71c548ef131f76a2f44795fb031b1ff2e054932f76fe0a76c97aa1a7de65"
   },
   {
     "path": "app/tls_diagnostic_evidence.py",
@@ -1015,11 +1065,6 @@
     "sha256": "57717a21aadde58c38514ff153a20531c454b607512183b6a7891d9a4b5564f9"
   },
   {
-    "path": "AUDIT_REPORT.md",
-    "bytes": 4991,
-    "sha256": "62669bbb6967bdf7cb882d7f5488e1adbb3fcf29996307c08aa584e7793bad67"
-  },
-  {
     "path": "config_examples/assistant_backend.example.json",
     "bytes": 25,
     "sha256": "d09d3c85076884d6131661aedd2a8f57b49326894811d3ab1f030cd0d8b3e4f2"
@@ -1050,6 +1095,11 @@
     "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
   {
+    "path": "docs/assets/README.md",
+    "bytes": 2607,
+    "sha256": "6b23aeb97e8da97757c76dc83a84f91eaa4f9d3220fa567765b332211ed0125c"
+  },
+  {
     "path": "docs/assets/how-it-works-en.svg",
     "bytes": 5101,
     "sha256": "fe396132aec64a8cd3938b83f1412ef5103c01c26901e8f0be8602fcadd9e9e9"
@@ -1058,11 +1108,6 @@
     "path": "docs/assets/how-it-works-pl.svg",
     "bytes": 5108,
     "sha256": "35a855cf3fa81a8db5182d7edfe586aace8663a2067a633d2e241e430e5a1d83"
-  },
-  {
-    "path": "docs/assets/README.md",
-    "bytes": 2607,
-    "sha256": "6b23aeb97e8da97757c76dc83a84f91eaa4f9d3220fa567765b332211ed0125c"
   },
   {
     "path": "docs/assets/spoofoogle-logo.png",
@@ -1116,8 +1161,8 @@
   },
   {
     "path": "docs/en/development.md",
-    "bytes": 10512,
-    "sha256": "50a38dbdd87b6ee261e223daa9a3c98c874f3f7e23dcf444a90810d2f4f2005a"
+    "bytes": 11098,
+    "sha256": "ee3ead40c01372e672252ab16fd2055fc2c7126965fb3f3e2921524c132ac0b9"
   },
   {
     "path": "docs/en/first-run.md",
@@ -1126,8 +1171,8 @@
   },
   {
     "path": "docs/en/installation.md",
-    "bytes": 9026,
-    "sha256": "d213315a38c8db76ead00c96d30b9d345084d0924502ca99dce087543ec0f388"
+    "bytes": 9106,
+    "sha256": "e621f3d7dfd573aaf6ecc227e649e5b29ab117ce36c804ee15ba1cd1467e51b6"
   },
   {
     "path": "docs/en/privacy.md",
@@ -1150,9 +1195,14 @@
     "sha256": "c2503b138c520dcee10a9f4e8da0312cfc072c4ca5c0297b5d10a2f4c53442f6"
   },
   {
+    "path": "docs/en/releases/0.8.0-alpha.6.md",
+    "bytes": 1200,
+    "sha256": "e07a8759e3890346a3024d6f6167d4fa95835ce3db006772647180176be8c1e9"
+  },
+  {
     "path": "docs/en/troubleshooting.md",
-    "bytes": 15533,
-    "sha256": "c68970668c660bed6763cf443308d33755c6c3cb6a7123232f9a9e657f499f47"
+    "bytes": 15679,
+    "sha256": "0dac14bcad90c97f4b0025c17293375d9d3c1533816581fdc15e22ff906fb511"
   },
   {
     "path": "docs/en/updates.md",
@@ -1171,8 +1221,8 @@
   },
   {
     "path": "docs/pl/development.md",
-    "bytes": 10855,
-    "sha256": "d95deb9226b511c53cc6c08da877a92386d8c2db915ce9736589c7c01010c9cc"
+    "bytes": 11426,
+    "sha256": "aaf1a19e32c3dcd3ba530fd821316cbf6d81d9f813bbb9a615c7ec20190f5d6c"
   },
   {
     "path": "docs/pl/first-run.md",
@@ -1181,8 +1231,8 @@
   },
   {
     "path": "docs/pl/installation.md",
-    "bytes": 9170,
-    "sha256": "0363719fccfef5995899377c0b35eeacf3dcdc0b9b839167aa4b187759595200"
+    "bytes": 9270,
+    "sha256": "cb0c490d66ef135ed6b60973a42db15cfba3254ca8a35b33fa8497938ad32cba"
   },
   {
     "path": "docs/pl/privacy.md",
@@ -1205,9 +1255,14 @@
     "sha256": "b7fdb582ee20214b0a7873fec59a25a7a2f94187b441403ba248ccb471e707a7"
   },
   {
+    "path": "docs/pl/releases/0.8.0-alpha.6.md",
+    "bytes": 1359,
+    "sha256": "3ed785e9c9997af1e9e53fcfa7602bb80dcab5329249648ec3c9fa309b6285d2"
+  },
+  {
     "path": "docs/pl/troubleshooting.md",
-    "bytes": 16520,
-    "sha256": "e5527250807c3ad8fd1569adc5bbe87fedb665ce413ac831e0257563594a592a"
+    "bytes": 16687,
+    "sha256": "f682473d430a01ed48b32511711183da74582ae49a9f1b502e68303d5473a1c9"
   },
   {
     "path": "docs/pl/updates.md",
@@ -1220,19 +1275,9 @@
     "sha256": "7473e4cd6ed000841d035bd714e690a219cc35b2514d8df942c094122286abbd"
   },
   {
-    "path": "GENERIC_INSTALLATION.md",
-    "bytes": 985,
-    "sha256": "41ea3d0cd664e28fbfc8f7717649584aafbe36ba2aed95e7f1003c99bceb73c9"
-  },
-  {
     "path": "install.sh",
-    "bytes": 4068,
-    "sha256": "6f02b86d264d1f368c641d2f64fd8e9df8b25a6401b20cc60ed87905ed11c6ef"
-  },
-  {
-    "path": "LICENSE",
-    "bytes": 1080,
-    "sha256": "f31b2c40996c80d8326e41fa45cbdd61048a0a3e7752066ec30d3fb5c5b09b5a"
+    "bytes": 4082,
+    "sha256": "6661ff35476d22c3af50b29864b19c76bd8d96d284f5ce4ecea17d21c154e6ad"
   },
   {
     "path": "linux/check_gosia.py",
@@ -1288,26 +1333,6 @@
     "path": "package.json",
     "bytes": 428,
     "sha256": "36a4dd99cbaed495caabea6fcccc59ff115b6610083a03e3d1ff9d4a791cbfe6"
-  },
-  {
-    "path": "README.md",
-    "bytes": 19792,
-    "sha256": "ff20055fc51799e092cc0fb666292bb033c56a1aa48c4c056a54b41da0c03ac6"
-  },
-  {
-    "path": "README.pl.md",
-    "bytes": 19567,
-    "sha256": "46a845e268ef85571b919dbb845d74a60ff3cce52b64f18d0867b4a643405b02"
-  },
-  {
-    "path": "RELEASE_CHECKLIST.md",
-    "bytes": 7083,
-    "sha256": "135ffc4ba61166aa3664fbec651619c9fe1a802e73840a870c871102b602258e"
-  },
-  {
-    "path": "SECURITY.md",
-    "bytes": 5188,
-    "sha256": "eeb2b99ddc9c2a9fa277ed01ecd4e69763115fca721f4d50b8e297a6d71d21d1"
   },
   {
     "path": "tests/bootstrap_fixtures.py",
@@ -1830,6 +1855,11 @@
     "sha256": "2c2b53f65a14744afee58bc4afc41f98cb6103da86a35b9f8eaaef8455f1bf54"
   },
   {
+    "path": "tests/test_source_manifest.py",
+    "bytes": 1813,
+    "sha256": "12b770e96eabb3913e13a9e13bbd9c1f8317c00d1247ddb2fd331f5391b680d0"
+  },
+  {
     "path": "tests/test_speaker_arbitration.py",
     "bytes": 20153,
     "sha256": "606595efb20476f3d3828338d9cc4d02efe5572f6008da381480dd53d15e8153"
@@ -1921,8 +1951,8 @@
   },
   {
     "path": "tests/test_tls_client_hello.py",
-    "bytes": 14727,
-    "sha256": "9e7c73cc72404c2cc28bb3df27ea4f0126dfd7f346e3c2b37d1951068ddf98d2"
+    "bytes": 16565,
+    "sha256": "18be2f9db349c51944433080f5e30cac9e7459e622978b9c98de56896d4e96af"
   },
   {
     "path": "tests/test_tls_diagnostic_evidence.py",
@@ -1963,11 +1993,6 @@
     "path": "tests/test_voice_stability.py",
     "bytes": 2659,
     "sha256": "55d2b7e32fd16b312dcb676da19a37a27afe257fc082f295379821a893c98389"
-  },
-  {
-    "path": "THIRD_PARTY_NOTICES.md",
-    "bytes": 2073,
-    "sha256": "194a7fa4b607a684a9dbcc5a7320ba4939c3d9a7ca774bde0db688aa7436be2f"
   },
   {
     "path": "tools/audit_fixture_privacy.py",
@@ -2013,6 +2038,11 @@
     "path": "tools/check_docs.py",
     "bytes": 1636,
     "sha256": "a8a6fe0b9f355f85659da00790f7a14339b99f91ef0fbc38887de14f4bb96b3e"
+  },
+  {
+    "path": "tools/check_source_manifest.py",
+    "bytes": 1143,
+    "sha256": "fa4e7f86e9edc90b1535b4c5a897cb830edb91710d1bdc9199aefa662a486865"
   },
   {
     "path": "tools/check_ui_backend_i18n.py",
@@ -2100,18 +2130,8 @@
     "sha256": "c4b41a4b213e9983b9410028dd0dc3e2a89de710f36b6421e8a5381aa8b39375"
   },
   {
-    "path": "UI_BACKEND_CONTRACT.md",
-    "bytes": 13517,
-    "sha256": "0c088f1993fc58a8df3fd7184617d21d96b779a2b967e17ae15f85ca870d0438"
-  },
-  {
     "path": "update.sh",
     "bytes": 273,
     "sha256": "201584d29391b2075dac2cabe702fafb494e4eff4d99b6b74b453f6da920aac1"
-  },
-  {
-    "path": "VERSION",
-    "bytes": 14,
-    "sha256": "f4bc36b1bc06ec5b24bfb3dd13cb3af717e6acaed377f50e1c50f45b5c376c54"
   }
 ]

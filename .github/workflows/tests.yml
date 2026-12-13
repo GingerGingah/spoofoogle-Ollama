@@ -29,6 +29,7 @@ jobs:
       - run: python -m venv .venv
       - run: .venv/bin/python -m pip install -r linux/requirements.txt
       - run: .venv/bin/python -m pip check
+      - run: .venv/bin/python tools/check_source_manifest.py
       - run: .venv/bin/python tools/run_tests.py
       - run: bash install.sh --dry-run --speech-language de --whisper-model tiny
       - run: .venv/bin/python tools/build_source.py --output /tmp/Spoofoogle

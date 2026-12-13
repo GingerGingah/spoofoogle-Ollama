@@ -1,5 +1,7 @@
 # Spoofoogle
 
+> ⚠️ Zgodność firmware: Spoofoogle obecnie działa tylko z **3.78.540761**. Firmware **3.79.564706 nie jest obsługiwane**. Trwają prace nad rozwiązaniem.
+
 [![License: MIT](https://img.shields.io/github/license/bskrobek/spoofoogle?style=flat-square)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/bskrobek/spoofoogle?include_prereleases&style=flat-square&label=release)](https://github.com/bskrobek/spoofoogle/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/bskrobek/spoofoogle/tests.yml?branch=main&style=flat-square&label=tests)](https://github.com/bskrobek/spoofoogle/actions/workflows/tests.yml?query=branch%3Amain)
