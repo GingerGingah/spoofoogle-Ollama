@@ -40,7 +40,7 @@ if [[ $(id -u) -eq 0 ]]; then echo 'Run as your normal project owner, without su
 if $system_deps; then
  command -v apt-get >/dev/null || { echo 'Install prerequisites manually and pass --skip-system-deps.' >&2; exit 1; }
  sudo apt-get update
- sudo apt-get -o DPkg::Lock::Timeout=180 install -y python3-venv python3-dev build-essential iproute2 nftables libsndfile1 ffmpeg polkitd
+ sudo apt-get -o DPkg::Lock::Timeout=180 install -y python3-venv python3-dev build-essential iproute2 nftables libsndfile1 ffmpeg polkitd libpcap0.8t64
 fi
 "$python_bin" -m venv .venv
 .venv/bin/python -m pip install --upgrade pip

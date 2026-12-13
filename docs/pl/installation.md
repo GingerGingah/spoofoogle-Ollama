@@ -37,7 +37,7 @@ bash install.sh --skip-system-deps --no-services
 
 `--skip-system-deps`: zależności systemowe są już zainstalowane. `--no-services`: przygotowanie plików bez instalowania i włączania usług. `--skip-models`: tryb pakowania/testów; obsługa głosu wymaga później modeli. `--dry-run`: brak zmian, pobierania i uruchamiania usług. `--yes`: pomija pytania o mowę; pierwsza instalacja bezobsługowa wymaga zmiennej środowiskowej `SPOOFOOGLE_PANEL_PASSWORD` z co najmniej 12 znakami. Przekaż hasło przez menedżer sekretów lub ukryty odczyt w powłoce, zamiast wpisywać jego treść w poleceniu.
 
-Apt instaluje: python3-venv, python3-dev, build-essential, iproute2, nftables, libsndfile1 i ffmpeg. Własny Python może wymagać pasujących pakietów venv/dev.
+Apt instaluje: python3-venv, python3-dev, build-essential, iproute2, nftables, libsndfile1, ffmpeg, polkitd i libpcap0.8t64. Biblioteka libpcap jest potrzebna Scapy do kompilowania filtrów pakietów. Własny Python może wymagać pasujących pakietów venv/dev.
 
 Modele pochodzą z ograniczonego publicznego katalogu. Piper korzysta z przypiętej rewizji, rozmiarów i sum kontrolnych, a potem przechodzi próbę syntezy. Whisper pobiera konkretną rewizję i przechodzi próbę lokalnego załadowania. Obok modeli zapisywane jest pochodzenie. Przed rozpowszechnianiem głosu przeczytaj jego kartę modelu.
 
