@@ -165,10 +165,24 @@ def safe_samples(value,now):
   result.append(safe_sample(row)|{'first_seen':first,'last_seen':last,'count':count})
  return result
 
+def _grease_group_id(value):
+ # RFC 8701: 0x0a0a, 0x1a1a, ..., 0xfafa. Input is already sanitized.
+ number=int(value,16)
+ return '0x0a0a' if number>>8==number&0xff and number&0x0f0f==0x0a0a else value
+
+def _group_key(sample):
+ # Normalize only the comparison key; retain the latest observed IDs in the report.
+ key={k:v for k,v in sample.items() if k not in ('first_seen','last_seen','count')}
+ hello=dict(key['client_hello'])
+ for field in ('offered_versions','cipher_suites','signature_algorithms','supported_groups'):
+  if field in hello:hello[field]=[_grease_group_id(v) for v in hello[field]]
+ key['client_hello']=hello
+ return key
+
 def remember(previous,value,now=None):
- now=time.time() if now is None else now;rows=safe_samples(previous,now);sample=safe_sample(value)
+ now=time.time() if now is None else now;rows=safe_samples(previous,now);sample=safe_sample(value);key=_group_key(sample)
  for index,row in enumerate(rows):
-  if {k:v for k,v in row.items() if k not in ('first_seen','last_seen','count')}==sample:
+  if _group_key(row)==key:
    rows.pop(index);rows.append(sample|{'first_seen':row['first_seen'],'last_seen':now,'count':min(4294967295,row['count']+1)});return rows
  return (rows+[sample|{'first_seen':now,'last_seen':now,'count':1}])[-MAX_SAMPLES:]
 
