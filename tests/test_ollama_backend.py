@@ -78,7 +78,7 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
         sent = client.post.call_args_list[0].kwargs['json']
         self.assertEqual(sent['tools'][0]['function']['name'], 'ha_get_state')
         messages = client.post.call_args_list[1].kwargs['json']['messages']
-        self.assertTrue(any(item.get('role') == 'tool' and 'on' in item['content'] for item in messages))
+        self.assertTrue(any(item.get('role') == 'tool' and item.get('tool_name') == 'ha_get_state' and 'on' in item['content'] for item in messages))
 
     async def test_duplicate_write_is_dispatched_only_once(self):
         write_tool = tool('ha_call_service', read_only=False)
