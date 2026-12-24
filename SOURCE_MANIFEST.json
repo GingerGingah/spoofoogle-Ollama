@@ -107,7 +107,7 @@
   {
     "path": "app/ai_backend_settings.py",
     "bytes": 12648,
-    "sha256": "067615781bb0c3a0f91490c3fe5c58045df30f4ea08927e22a61dc4739af6aa9"
+    "sha256": "68c44b848d5f38573ed10ceb6af3f81008ffa13822b0c456ff4586e9d93e3743"
   },
   {
     "path": "app/api_model_catalog.py",
