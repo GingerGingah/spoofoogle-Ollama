@@ -10,9 +10,19 @@
     "sha256": "77beda315e779d8c956b802c30ec9f998722e13753d3f42e30c2f0d907811aa0"
   },
   {
+    "path": ".github/workflows/ollama-static-checks.yml",
+    "bytes": 663,
+    "sha256": "a0707879979afddc2547b9a05abe0506ebbcc561b5f1fc026017016b3dca202d"
+  },
+  {
     "path": ".github/workflows/release.yml",
     "bytes": 3100,
     "sha256": "6b8557a7dd2bf5d5597f8fc16bdd4597eb56d5c31725511256c814ab086b79f2"
+  },
+  {
+    "path": ".github/workflows/temporary-manifest-refresh.yml",
+    "bytes": 942,
+    "sha256": "068d95fe2d236b6fe52a29611177a911a4c88f67e126445d653d95165a055f1f"
   },
   {
     "path": ".github/workflows/tests.yml",
@@ -96,8 +106,8 @@
   },
   {
     "path": "app/ai_backend_settings.py",
-    "bytes": 10627,
-    "sha256": "7981eaf9773f1d8efed513252d020b10b30f2de75262f850f867b45456a520af"
+    "bytes": 12648,
+    "sha256": "067615781bb0c3a0f91490c3fe5c58045df30f4ea08927e22a61dc4739af6aa9"
   },
   {
     "path": "app/api_model_catalog.py",
@@ -366,8 +376,8 @@
   },
   {
     "path": "app/configuration_contract.py",
-    "bytes": 6397,
-    "sha256": "4cfd537f047d369a52c463faec6925604427994e029d60227d3a08965ad015cd"
+    "bytes": 6417,
+    "sha256": "553bc955a6e9e9de84242947d47b74c3404307e40b5eb30ff40f0479dc3e2a04"
   },
   {
     "path": "app/configuration_transaction.py",
@@ -411,8 +421,8 @@
   },
   {
     "path": "app/device_agent_process.py",
-    "bytes": 4078,
-    "sha256": "2dd7d52fd44c344d9f58b7b0ea15aa8effdf41130ae61693cf95efb12e3811f7"
+    "bytes": 4131,
+    "sha256": "08d67ce8e85613173738e0443219a5a58b41f8b0b896470d8a6780e14c39f6b8"
   },
   {
     "path": "app/device_agent_protocol.py",
@@ -576,8 +586,8 @@
   },
   {
     "path": "app/native_engine.py",
-    "bytes": 26795,
-    "sha256": "dea5dd32b7d5f3889996fb7feb4018d80fce0e2ccce0972280f83d173ca6d779"
+    "bytes": 26883,
+    "sha256": "6f179287c6be4e92a32f1650e1cf865d74bc7b7e9667b3052a2fea85fc89a24d"
   },
   {
     "path": "app/native_s3_speaker.py",
@@ -606,8 +616,13 @@
   },
   {
     "path": "app/offline_bot.py",
-    "bytes": 11276,
-    "sha256": "38ebf1806936a5a4dbdd18433dcab68f20f7acc688de6aa808eb24fbff520f02"
+    "bytes": 11338,
+    "sha256": "ff049d6b5403b052d8191bd7c86140f435eef47611d13a63c85269671c8c3261"
+  },
+  {
+    "path": "app/ollama_backend.py",
+    "bytes": 12983,
+    "sha256": "fc37a542ad21e84455e6f4e832b7ee4cef48c7b12dc2a253e00788d730252d2a"
   },
   {
     "path": "app/openai_api_backend.py",
@@ -631,8 +646,8 @@
   },
   {
     "path": "app/panel/app.js",
-    "bytes": 159926,
-    "sha256": "fad2819457722448cbcb104a5dffa9bab86d170e380677639488deb0c2101439"
+    "bytes": 161860,
+    "sha256": "554385a8d0d155c38bda1190c88235e47cb6cc9913b6bb43b873efa3e2f5cc8a"
   },
   {
     "path": "app/panel/favicon.svg",
@@ -661,8 +676,8 @@
   },
   {
     "path": "app/panel/onboarding.js",
-    "bytes": 23050,
-    "sha256": "5724f76dd5604014cb61d58e28d9aaaed42dc0352e2282fc285c758ce9315361"
+    "bytes": 23056,
+    "sha256": "1b0a7b4249c152d9f440acea0df7c3ccd21eeea620acd33f05bc214e3c36bdf9"
   },
   {
     "path": "app/panel/styles.css",
@@ -716,8 +731,8 @@
   },
   {
     "path": "app/privacy.py",
-    "bytes": 11801,
-    "sha256": "c466a80131e9f8090940764522ef153f0785c0f63887c0a2ddad27542487fc7b"
+    "bytes": 11932,
+    "sha256": "8300a6b0d62871567bc6debf483a729ffff671ec2c2e71617acca63006e94aaa"
   },
   {
     "path": "app/probe_forwarder.py",
@@ -906,8 +921,8 @@
   },
   {
     "path": "app/speech_pipeline.py",
-    "bytes": 5709,
-    "sha256": "31f67f64a3c6ccf06ab5ee2939beeaf5c016e5b8296bb767b2b359786d2a11c4"
+    "bytes": 5849,
+    "sha256": "b0f2ca887d2720eae31d3d6d68c0158f62330a46d6829c81796f55a3d702a4ab"
   },
   {
     "path": "app/speech_preferences.py",
@@ -1723,6 +1738,11 @@
     "path": "tests/test_network_trace.py",
     "bytes": 960,
     "sha256": "1dd8be675c9dd94840afc138819f7b9806c5feb679917e2e62898c97fb57a4f0"
+  },
+  {
+    "path": "tests/test_ollama_backend.py",
+    "bytes": 9482,
+    "sha256": "e7ac227510f1aceb83cc23b099bdceb06c4033c5e666b3a5cbb529129d6eae51"
   },
   {
     "path": "tests/test_openai_api.py",
