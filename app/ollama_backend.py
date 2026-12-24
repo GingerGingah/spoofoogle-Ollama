@@ -12,6 +12,52 @@ CORE_TOOLS = ('ha_search', 'ha_get_state', 'ha_call_service',
 MAX_ROUNDS = 7
 MAX_TOOL_CALLS = 12
 
+PC_DEVICE_KEY = 'dc8b27d8ba943800'
+PC_DEVICE_NAME = 'Logan Bedroom speaker'
+PC_MCP_URL = 'http://192.168.0.31:8765/mcp'
+PC_TOOL_NAME = 'create_text_file'
+
+
+def pc_device_enabled(root):
+    root = Path(root).resolve()
+    if root.parent.name != PC_DEVICE_KEY:
+        return False
+    try:
+        device = json.loads((root / 'voice_device.json').read_text(encoding='utf-8-sig'))
+    except (OSError, ValueError):
+        return False
+    return isinstance(device, dict) and device.get('name') == PC_DEVICE_NAME
+
+
+def pc_mcp_connection(root):
+    if not pc_device_enabled(root):
+        return None
+    try:
+        token_path = Path(root).resolve().parents[2] / 'pc_mcp_token'
+        token = token_path.read_text(encoding='utf-8').strip()
+        if not token or len(token) > 4096:
+            return None
+        return {'url': PC_MCP_URL, 'headers': {'Authorization': 'Bearer ' + token}}
+    except OSError as error:
+        logging.warning('[ollama-agent] Windows PC MCP unavailable error_type=%s',
+                        type(error).__name__)
+        return None
+
+
+def pc_tool_schema_valid(tool):
+    schema = getattr(tool, 'inputSchema', None)
+    if not isinstance(schema, dict) or schema.get('type') != 'object':
+        return False
+    properties = schema.get('properties')
+    if not isinstance(properties, dict) or set(properties) != {'filename', 'content'}:
+        return False
+    if any(not isinstance(properties.get(key), dict) or
+           properties[key].get('type') != 'string' for key in ('filename', 'content')):
+        return False
+    if set(schema.get('required', [])) != {'filename', 'content'}:
+        return False
+    return schema.get('additionalProperties') is not True
+
 
 def validate_base_url(value):
     import ipaddress
@@ -61,24 +107,48 @@ def prompt(root, question, history):
         'current_user_request': question,
     }
     messages = history_messages(history) + [{'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}]
-    return context['system_instructions'], messages, preferences
+    instructions = context['system_instructions']
+    if pc_device_enabled(root):
+        instructions += (
+            '\n\nWindows PC tool restrictions:\n'
+            'The only permitted Windows PC action is the user-approved one-off test: '
+            'create Desktop file hello.txt with exact content hello. Use only '
+            'create_text_file with filename="hello.txt" and content="hello". '
+            'Do not use the PC tool for any other request. Never read files, list or '
+            'browse directories, run shell commands, execute programs, overwrite files, '
+            'or access any other path. If hello.txt already exists, report that and stop. '
+            'Never claim success unless the tool reports success. If the result is '
+            'uncertain or times out, do not retry; ask the user to check Windows.'
+        )
+    return instructions, messages, preferences
 
 
-async def run_turn(client, session, available, options, instructions, messages, stats, cancel_check=None):
+async def run_turn(client, session, available, options, instructions, messages, stats,
+                   cancel_check=None, pc_session=None, pc_available=None):
     from openai_api_backend import function_tool, DISCOVER, discover, tool_text, tool_failed
+
     def cancelled():
         if cancel_check is not None and cancel_check():
             from voice_agent_budget import VoiceTurnCancelled
             raise VoiceTurnCancelled()
 
     by_name = {tool.name: tool for tool in available}
-    active = {name for name in CORE_TOOLS if name in by_name}
+    pc_by_name = {}
+    for tool in pc_available or []:
+        if (tool.name == PC_TOOL_NAME and tool.name not in by_name and
+                pc_tool_schema_valid(tool)):
+            pc_by_name[tool.name] = tool
+        else:
+            logging.warning('[ollama-agent] Windows PC MCP tool rejected by allowlist')
+    active_ha = {name for name in CORE_TOOLS if name in by_name}
+    active_pc = set(pc_by_name)
     executed = {}
+
     for _ in range(MAX_ROUNDS):
         cancelled()
         tools = []
-        for name in sorted(active):
-            definition = function_tool(by_name[name])
+        for name in sorted(active_ha | active_pc):
+            definition = function_tool(by_name[name] if name in active_ha else pc_by_name[name])
             tools.append({'type': 'function', 'function': {
                 'name': definition['name'], 'description': definition['description'],
                 'parameters': definition['parameters']}})
@@ -102,7 +172,7 @@ async def run_turn(client, session, available, options, instructions, messages, 
             if not answer or len(answer) > 12000:
                 raise RuntimeError('Ollama returned an invalid answer.')
             return answer
-        # Preserve the exact assistant tool-call message for Ollama's next turn.
+
         messages.append(message)
         for call in calls:
             cancelled()
@@ -114,37 +184,60 @@ async def run_turn(client, session, available, options, instructions, messages, 
             args = function.get('arguments') if isinstance(function, dict) else None
             if not isinstance(name, str) or not isinstance(args, dict):
                 raise ValueError('Invalid Ollama tool call.')
+
             if name == 'ha_discover_tools':
+                if not available:
+                    raise ValueError('Home Assistant tool discovery is unavailable.')
                 found = discover(available, args.get('query', ''))
-                active.update(tool.name for tool in found)
+                active_ha.update(tool.name for tool in found)
                 output = json.dumps({'enabled_tools': [tool.name for tool in found]}, ensure_ascii=False)
+                messages.append({'role': 'tool', 'tool_name': name, 'content': output})
+                continue
+
+            is_pc = name in pc_by_name and name in active_pc
+            if is_pc:
+                tool = pc_by_name[name]
+                if set(args) != {'filename', 'content'}:
+                    raise ValueError('Windows PC tool arguments are not permitted.')
+                if args.get('filename') != 'hello.txt' or args.get('content') != 'hello':
+                    raise ValueError('Windows PC tool arguments are not permitted.')
+                from jsonschema import validate
+                validate(args, tool.inputSchema)
+                read_only = False
+                target_session = pc_session
+                server = 'windows-pc'
             else:
-                if name not in active:
+                if name not in active_ha:
                     raise ValueError('Tool not enabled.')
                 tool = by_name[name]
                 from jsonschema import validate
                 validate(args, tool.inputSchema)
                 read_only = getattr(getattr(tool, 'annotations', None), 'readOnlyHint', False) is True
-                signature = name + '|' + json.dumps(args, sort_keys=True, separators=(',', ':'))
-                if not read_only and signature in executed:
-                    output = executed[signature]
-                else:
-                    stats['action_started'] = stats['action_started'] or not read_only
-                    cancelled()
-                    started = time.monotonic()
-                    result = await session.call_tool(name, args)
-                    stats['mcp_seconds'] += time.monotonic() - started
-                    failed = tool_failed(result)
-                    stats['tools'].append({'type': 'mcp_tool_call', 'server': 'home-assistant',
-                                           'tool': name, 'status': 'failed' if failed else 'completed'})
-                    if failed:
-                        raise RuntimeError('Home Assistant reported a tool error.')
-                    output = tool_text(result)
-                    if not read_only:
-                        executed[signature] = output
+                target_session = session
+                server = 'home-assistant'
+
+            signature = server + '|' + name + '|' + json.dumps(args, sort_keys=True, separators=(',', ':'))
+            if not read_only and signature in executed:
+                output = executed[signature]
+            else:
+                stats['action_started'] = stats['action_started'] or not read_only
+                cancelled()
+                started = time.monotonic()
+                if target_session is None:
+                    raise RuntimeError('The selected MCP server is unavailable.')
+                result = await target_session.call_tool(name, args)
+                stats['mcp_seconds'] += time.monotonic() - started
+                failed = tool_failed(result)
+                stats['tools'].append({'type': 'mcp_tool_call', 'server': server,
+                                       'tool': name, 'status': 'failed' if failed else 'completed'})
+                if failed:
+                    raise RuntimeError('Windows PC reported a tool error.' if is_pc
+                                       else 'Home Assistant reported a tool error.')
+                output = tool_text(result)
+                if not read_only:
+                    executed[signature] = output
             messages.append({'role': 'tool', 'tool_name': name, 'content': output})
     raise RuntimeError('Ollama tool-call round budget exceeded.')
-
 
 async def _chat(options, instructions, messages, stats, connection, cancel_check=None):
     import httpx
@@ -154,13 +247,28 @@ async def _chat(options, instructions, messages, stats, connection, cancel_check
         client = await stack.enter_async_context(httpx.AsyncClient(
             base_url=options['base_url'], trust_env=False, timeout=timeout,
             headers={'Content-Type': 'application/json'}))
-        session = available = None
         if connection:
             session, available = await connect_mcp(stack, connection)
         else:
-            available = []
-        return await run_turn(client, session, available, options, instructions, messages, stats, cancel_check)
+            session, available = None, []
 
+        pc_session = None
+        pc_available = []
+        pc_connection = pc_mcp_connection(ROOT)
+        if pc_connection:
+            try:
+                pc_session, advertised = await connect_mcp(stack, pc_connection)
+                allowed = [tool for tool in advertised if tool.name == PC_TOOL_NAME]
+                if len(allowed) == 1 and pc_tool_schema_valid(allowed[0]):
+                    pc_available = allowed
+                else:
+                    logging.warning('[ollama-agent] Windows PC MCP advertised tools failed allowlist')
+            except Exception as error:
+                logging.warning('[ollama-agent] Windows PC MCP connection failed error_type=%s',
+                                type(error).__name__)
+
+        return await run_turn(client, session, available, options, instructions, messages, stats,
+                              cancel_check, pc_session, pc_available)
 
 def answer(question, history=None):
     from voice_agent_budget import check_cancelled, current_cancellation, VoiceTurnCancelled
@@ -198,8 +306,8 @@ def answer(question, history=None):
         except Exception:
             language = 'en'
         if stats['action_started']:
-            return ('Nie mogę potwierdzić wyniku polecenia w Home Assistant. Sprawdź stan urządzenia przed ponowną próbą.' if language == 'pl'
-                    else 'I cannot confirm the Home Assistant action result. Check the device state before trying again.')
+            return ('Nie mogę potwierdzić wyniku żądanej czynności. Sprawdź wynik przed ponowną próbą.' if language == 'pl'
+                    else 'I cannot confirm the requested action result. Check the result before trying again.')
         return ('Nie udało się uzyskać odpowiedzi z lokalnego modelu Ollama. Sprawdź adres i model.' if language == 'pl'
                 else 'The local Ollama model could not answer. Check its address and model.')
     finally:
