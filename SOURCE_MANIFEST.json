@@ -20,11 +20,6 @@
     "sha256": "6b8557a7dd2bf5d5597f8fc16bdd4597eb56d5c31725511256c814ab086b79f2"
   },
   {
-    "path": ".github/workflows/temporary-manifest-refresh.yml",
-    "bytes": 954,
-    "sha256": "a451e45931936805bd468c87955b0daae92ade595900a57c6f3099ae8a65d7a6"
-  },
-  {
     "path": ".github/workflows/tests.yml",
     "bytes": 2387,
     "sha256": "a90df1367bad3d42a7867a4c656be0da41d26d875c65fdb810776fab77d7c0ee"
