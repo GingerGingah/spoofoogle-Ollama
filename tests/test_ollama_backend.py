@@ -234,7 +234,7 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
         connection = ollama.pc_mcp_connection(self.pc_root)
         self.assertEqual(connection['url'], ollama.PC_MCP_URL)
         self.assertEqual(connection['headers']['Authorization'], 'Bearer synthetic-token')
-        ollama.mark_pc_test_used(self.pc_root)
+        self.assertTrue(ollama.mark_pc_test_attempted(self.pc_root))
         self.assertIsNone(ollama.pc_mcp_connection(self.pc_root))
 
     def test_pc_device_gate_requires_exact_bedroom_workspace_and_identity(self):
