@@ -16,7 +16,7 @@ PC_DEVICE_KEY = 'dc8b27d8ba943800'
 PC_DEVICE_NAME = 'Logan Bedroom speaker'
 PC_MCP_URL = 'http://192.168.0.31:8765/mcp'
 PC_TOOL_NAME = 'create_text_file'
-PC_TEST_MARKER = 'pc_mcp_test_used'
+PC_TEST_MARKER = 'pc_mcp_test_attempted'
 
 
 def pc_device_enabled(root):
@@ -47,17 +47,19 @@ def pc_test_requested(question):
     return filename and desktop and create_action and exact_content
 
 
-def mark_pc_test_used(root):
+def mark_pc_test_attempted(root):
     marker = Path(root).resolve().parents[2] / PC_TEST_MARKER
     try:
         fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, 'w', encoding='utf-8') as output:
-            output.write('completed\\n')
+            output.write('attempted\\n')
+        return True
     except FileExistsError:
-        pass
+        return False
     except OSError as error:
         logging.warning('[ollama-agent] Windows PC one-off marker failed error_type=%s',
                         type(error).__name__)
+        return False
 
 
 def pc_mcp_connection(root):
@@ -262,6 +264,8 @@ async def run_turn(client, session, available, options, instructions, messages, 
                 started = time.monotonic()
                 if target_session is None:
                     raise RuntimeError('The selected MCP server is unavailable.')
+                if is_pc and not mark_pc_test_attempted(pc_root):
+                    raise RuntimeError('Windows PC one-off test was already attempted or could not be marked.')
                 result = await target_session.call_tool(name, args)
                 stats['mcp_seconds'] += time.monotonic() - started
                 failed = tool_failed(result)
@@ -273,8 +277,6 @@ async def run_turn(client, session, available, options, instructions, messages, 
                 if failed:
                     raise RuntimeError('Windows PC reported a tool error.' if is_pc
                                        else 'Home Assistant reported a tool error.')
-                if is_pc:
-                    mark_pc_test_used(pc_root)
                 output = tool_text(result)
                 if not read_only:
                     executed[signature] = output
