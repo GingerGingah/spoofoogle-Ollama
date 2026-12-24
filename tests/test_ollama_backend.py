@@ -156,7 +156,11 @@ class OllamaSettingsTests(unittest.TestCase):
             state = self.save(backend='ollama', base_url='http://192.168.0.31:11434',
                               model='gemma4:12b')
         self.assertFalse(state['api_key_configured'])
-        self.assertNotIn('api_key', json.dumps(state))
+        serialized = json.dumps(state)
+        self.assertNotIn('OPENAI_API_KEY', serialized)
+        self.assertNotIn('DEEPSEEK_API_KEY', serialized)
+        self.assertFalse(state['providers']['openai']['api_key_configured'])
+        self.assertFalse(state['providers']['deepseek']['api_key_configured'])
         self.assertEqual(settings.config(self.root)['base_url'], 'http://192.168.0.31:11434')
 
 
