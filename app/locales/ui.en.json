@@ -1572,5 +1572,7 @@
   "Nazwa musi dokładnie odpowiadać modelowi zainstalowanemu w Ollama.": "The name must exactly match the model installed in Ollama.",
   "Połączenie używa natywnego Ollama API. Nie wymaga klucza API ani wysyłania rozmów do dostawcy chmurowego.": "The connection uses Ollama’s native API. It requires no API key and does not send conversations to a cloud provider.",
   "Sprawdź Ollama i MCP": "Check Ollama and MCP",
-  "Wybierz Codex CLI, skonfiguruj OpenAI API lub DeepSeek API albo połącz lokalny serwer Ollama. Home Assistant możesz dodać później.": "Choose Codex CLI, configure OpenAI API or DeepSeek API, or connect a local Ollama server. You can add Home Assistant later."
+  "Wybierz Codex CLI, skonfiguruj OpenAI API lub DeepSeek API albo połącz lokalny serwer Ollama. Home Assistant możesz dodać później.": "Choose Codex CLI, configure OpenAI API or DeepSeek API, or connect a local Ollama server. You can add Home Assistant later.",
+  "Wybierz Codex CLI, OpenAI API, DeepSeek API lub Ollama.": "Choose Codex CLI, OpenAI API, DeepSeek API, or Ollama.",
+  "Nieprawidłowa nazwa modelu Ollama.": "Invalid Ollama model name."
 }
