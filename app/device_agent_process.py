@@ -69,7 +69,7 @@ def main():
  from egress_policy import EgressPolicy
  backend=json.loads((root/'assistant_backend.json').read_text()).get('backend','codex')
  from network_environment import load as load_network
- EgressPolicy(lan=load_network(root)['subnet'],api_host={'codex':'localhost','openai':'api.openai.com','deepseek':'api.deepseek.com','ollama':'localhost'}[backend],extra_api_hosts=() if ai_backend=='ollama' else ('api.openai.com','api.deepseek.com')).install()
+ EgressPolicy(lan=load_network(root)['subnet'],api_host={'codex':'localhost','openai':'api.openai.com','deepseek':'api.deepseek.com','ollama':'localhost'}[backend],extra_api_hosts=() if backend=='ollama' else ('api.openai.com','api.deepseek.com')).install()
  from native_engine import Engine
  engine=Engine()
  send({'type':'ready'})
