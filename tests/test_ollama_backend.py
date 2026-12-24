@@ -66,6 +66,13 @@ class OllamaUrlTests(unittest.TestCase):
 
 
 class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.pc_root = (Path(self.temp.name) / 'runtime' / 'device_agents' /
+                        ollama.PC_DEVICE_KEY / 'app')
+        self.pc_root.mkdir(parents=True)
+
     async def test_plain_answer_is_returned(self):
         client = NS(post=AsyncMock(return_value=response('Four.')))
         value = await ollama.run_turn(client, None, [],
@@ -131,7 +138,7 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
         counts = stats()
         answer = await ollama.run_turn(client, ha_session, [tool()],
             {'model': 'gemma4:12b'}, 'system', [], counts,
-            pc_session=pc_session, pc_available=[pc_tool()])
+            pc_session=pc_session, pc_available=[pc_tool()], pc_root=self.pc_root)
         self.assertEqual(answer, 'The test file was created.')
         pc_session.call_tool.assert_awaited_once_with(
             'create_text_file', {'filename': 'hello.txt', 'content': 'hello'})
@@ -151,7 +158,7 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
         pc_session = NS(call_tool=AsyncMock(return_value=result()))
         await ollama.run_turn(client, ha_session, [tool()],
             {'model': 'gemma4:12b'}, 'system', [], stats(),
-            pc_session=pc_session, pc_available=[pc_tool()])
+            pc_session=pc_session, pc_available=[pc_tool()], pc_root=self.pc_root)
         discovery_reply = next(item for item in client.post.call_args_list[1].kwargs['json']['messages']
                                if item.get('role') == 'tool' and item.get('tool_name') == 'ha_discover_tools')
         self.assertEqual(json.loads(discovery_reply['content'])['enabled_tools'], [])
@@ -172,7 +179,7 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(ValueError):
                     await ollama.run_turn(client, None, [],
                         {'model': 'gemma4:12b'}, 'system', [], stats(),
-                        pc_session=pc_session, pc_available=[pc_tool()])
+                        pc_session=pc_session, pc_available=[pc_tool()], pc_root=self.pc_root)
                 pc_session.call_tool.assert_not_awaited()
 
     async def test_pc_tool_name_collision_with_home_assistant_fails_closed(self):
@@ -182,7 +189,7 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await ollama.run_turn(client, ha_session, [tool('create_text_file')],
                 {'model': 'gemma4:12b'}, 'system', [], stats(),
-                pc_session=pc_session, pc_available=[pc_tool()])
+                pc_session=pc_session, pc_available=[pc_tool()], pc_root=self.pc_root)
         ha_session.call_tool.assert_not_awaited()
         pc_session.call_tool.assert_not_awaited()
 
@@ -193,7 +200,7 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
         pc_session = NS(call_tool=AsyncMock(return_value=result()))
         await ollama.run_turn(client, None, [],
             {'model': 'gemma4:12b'}, 'system', [], stats(),
-            pc_session=pc_session, pc_available=[pc_tool()])
+            pc_session=pc_session, pc_available=[pc_tool()], pc_root=self.pc_root)
         pc_session.call_tool.assert_awaited_once()
 
     async def test_failed_pc_tool_stops_following_calls_and_marks_action_unconfirmed(self):
@@ -203,9 +210,29 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError):
             await ollama.run_turn(client, None, [],
                 {'model': 'gemma4:12b'}, 'system', [], counts,
-                pc_session=pc_session, pc_available=[pc_tool()])
+                pc_session=pc_session, pc_available=[pc_tool()], pc_root=self.pc_root)
         pc_session.call_tool.assert_awaited_once()
         self.assertTrue(counts['action_started'])
+
+
+    def test_pc_test_request_requires_explicit_filename_and_content(self):
+        self.assertTrue(ollama.pc_test_requested(
+            'Create hello.txt on my Desktop with the content hello'))
+        for request in ('Do it', 'Create notes.txt with hello',
+                        'What is on my Desktop?', 'Create hello.txt'):
+            with self.subTest(request=request):
+                self.assertFalse(ollama.pc_test_requested(request))
+
+    def test_pc_connection_is_blocked_after_one_off_marker(self):
+        runtime = self.pc_root.parents[2]
+        (runtime / 'pc_mcp_token').write_text('synthetic-token', encoding='utf-8')
+        (self.pc_root / 'voice_device.json').write_text(
+            json.dumps({'name': ollama.PC_DEVICE_NAME}), encoding='utf-8')
+        connection = ollama.pc_mcp_connection(self.pc_root)
+        self.assertEqual(connection['url'], ollama.PC_MCP_URL)
+        self.assertEqual(connection['headers']['Authorization'], 'Bearer synthetic-token')
+        ollama.mark_pc_test_used(self.pc_root)
+        self.assertIsNone(ollama.pc_mcp_connection(self.pc_root))
 
     def test_pc_device_gate_requires_exact_bedroom_workspace_and_identity(self):
         with tempfile.TemporaryDirectory() as directory:
