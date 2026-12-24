@@ -1562,5 +1562,17 @@
   "Pobierz raport diagnostyczny": "Download diagnostic report",
   "Certyfikaty serwera (wspólne): {12}": "Shared server certificates: {12}",
   "Konfiguracja rozruchowa/OAuth tego głośnika: {13}": "This speaker’s bootstrap/OAuth configuration: {13}",
-  "Publiczna konfiguracja: {14}": "Public configuration: {14}"
+  "Publiczna konfiguracja: {14}": "Public configuration: {14}",
+  "Ollama (lokalny)": "Ollama (local)",
+  "Adres Ollama": "Ollama URL",
+  "http://192.168.0.31:11434": "http://192.168.0.31:11434",
+  "Adres HTTP prywatnego serwera Ollama w sieci lokalnej. Nie używaj adresu publicznego.": "HTTP address of a private Ollama server on the local network. Do not use a public address.",
+  "Model lokalny": "Local model",
+  "gemma4:12b": "gemma4:12b",
+  "Nazwa musi dokładnie odpowiadać modelowi zainstalowanemu w Ollama.": "The name must exactly match the model installed in Ollama.",
+  "Połączenie używa natywnego Ollama API. Nie wymaga klucza API ani wysyłania rozmów do dostawcy chmurowego.": "The connection uses Ollama’s native API. It requires no API key and does not send conversations to a cloud provider.",
+  "Sprawdź Ollama i MCP": "Check Ollama and MCP",
+  "Wybierz Codex CLI, skonfiguruj OpenAI API lub DeepSeek API albo połącz lokalny serwer Ollama. Home Assistant możesz dodać później.": "Choose Codex CLI, configure OpenAI API or DeepSeek API, or connect a local Ollama server. You can add Home Assistant later.",
+  "Wybierz Codex CLI, OpenAI API, DeepSeek API lub Ollama.": "Choose Codex CLI, OpenAI API, DeepSeek API, or Ollama.",
+  "Nieprawidłowa nazwa modelu Ollama.": "Invalid Ollama model name."
 }

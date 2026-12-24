@@ -10,6 +10,11 @@
     "sha256": "77beda315e779d8c956b802c30ec9f998722e13753d3f42e30c2f0d907811aa0"
   },
   {
+    "path": ".github/workflows/ollama-static-checks.yml",
+    "bytes": 663,
+    "sha256": "a0707879979afddc2547b9a05abe0506ebbcc561b5f1fc026017016b3dca202d"
+  },
+  {
     "path": ".github/workflows/release.yml",
     "bytes": 3100,
     "sha256": "6b8557a7dd2bf5d5597f8fc16bdd4597eb56d5c31725511256c814ab086b79f2"
@@ -96,8 +101,8 @@
   },
   {
     "path": "app/ai_backend_settings.py",
-    "bytes": 10627,
-    "sha256": "7981eaf9773f1d8efed513252d020b10b30f2de75262f850f867b45456a520af"
+    "bytes": 12648,
+    "sha256": "68c44b848d5f38573ed10ceb6af3f81008ffa13822b0c456ff4586e9d93e3743"
   },
   {
     "path": "app/api_model_catalog.py",
@@ -366,8 +371,8 @@
   },
   {
     "path": "app/configuration_contract.py",
-    "bytes": 6397,
-    "sha256": "4cfd537f047d369a52c463faec6925604427994e029d60227d3a08965ad015cd"
+    "bytes": 6417,
+    "sha256": "553bc955a6e9e9de84242947d47b74c3404307e40b5eb30ff40f0479dc3e2a04"
   },
   {
     "path": "app/configuration_transaction.py",
@@ -411,8 +416,8 @@
   },
   {
     "path": "app/device_agent_process.py",
-    "bytes": 4078,
-    "sha256": "2dd7d52fd44c344d9f58b7b0ea15aa8effdf41130ae61693cf95efb12e3811f7"
+    "bytes": 4128,
+    "sha256": "9d43be02727afc556543ca4bfdab2397c3de191ccd832fdcaaddb9ecaf8764e0"
   },
   {
     "path": "app/device_agent_protocol.py",
@@ -476,8 +481,8 @@
   },
   {
     "path": "app/installation_wizard.py",
-    "bytes": 6346,
-    "sha256": "e3d6df13aa07ddde24ce81232a117d466a3110493624d41667d9cf93c0f9d29a"
+    "bytes": 6433,
+    "sha256": "60b1d1dd50e63ba0b9052d3cc35ea9e927c7c8b6c94a9fd1fff65c0a5f876830"
   },
   {
     "path": "app/legacy_h2_headers.py",
@@ -546,8 +551,8 @@
   },
   {
     "path": "app/locales/ui.en.json",
-    "bytes": 159375,
-    "sha256": "ff5c1691b128b29be4b0d456cfcf52131a29b93b919677052ac75d18d7b24e56"
+    "bytes": 160641,
+    "sha256": "c060ebfcee118cd44c676ffc63d0109402083f7b1f6fdc68d5f6413cc1da5323"
   },
   {
     "path": "app/managed_oauth_capture.py",
@@ -576,8 +581,8 @@
   },
   {
     "path": "app/native_engine.py",
-    "bytes": 26795,
-    "sha256": "dea5dd32b7d5f3889996fb7feb4018d80fce0e2ccce0972280f83d173ca6d779"
+    "bytes": 26883,
+    "sha256": "6f179287c6be4e92a32f1650e1cf865d74bc7b7e9667b3052a2fea85fc89a24d"
   },
   {
     "path": "app/native_s3_speaker.py",
@@ -606,8 +611,13 @@
   },
   {
     "path": "app/offline_bot.py",
-    "bytes": 11276,
-    "sha256": "38ebf1806936a5a4dbdd18433dcab68f20f7acc688de6aa808eb24fbff520f02"
+    "bytes": 11338,
+    "sha256": "ff049d6b5403b052d8191bd7c86140f435eef47611d13a63c85269671c8c3261"
+  },
+  {
+    "path": "app/ollama_backend.py",
+    "bytes": 13002,
+    "sha256": "58c5705ffcc0d7aa36eae7e441c32100ddc58377fd2c39cdb2b1e66157b1c603"
   },
   {
     "path": "app/openai_api_backend.py",
@@ -631,8 +641,8 @@
   },
   {
     "path": "app/panel/app.js",
-    "bytes": 159926,
-    "sha256": "fad2819457722448cbcb104a5dffa9bab86d170e380677639488deb0c2101439"
+    "bytes": 161860,
+    "sha256": "554385a8d0d155c38bda1190c88235e47cb6cc9913b6bb43b873efa3e2f5cc8a"
   },
   {
     "path": "app/panel/favicon.svg",
@@ -646,8 +656,8 @@
   },
   {
     "path": "app/panel/i18n_catalog.js",
-    "bytes": 153190,
-    "sha256": "dacc48fe3a835f2bab8ad5d989aadb5d7c91676117f1f797597d5cf9bd008c43"
+    "bytes": 154408,
+    "sha256": "f550d5cdda1db418493c6568e7e99e26b53ee871751d96a1b700e271390a75de"
   },
   {
     "path": "app/panel/index.html",
@@ -661,8 +671,8 @@
   },
   {
     "path": "app/panel/onboarding.js",
-    "bytes": 23050,
-    "sha256": "5724f76dd5604014cb61d58e28d9aaaed42dc0352e2282fc285c758ce9315361"
+    "bytes": 23056,
+    "sha256": "1b0a7b4249c152d9f440acea0df7c3ccd21eeea620acd33f05bc214e3c36bdf9"
   },
   {
     "path": "app/panel/styles.css",
@@ -716,8 +726,8 @@
   },
   {
     "path": "app/privacy.py",
-    "bytes": 11801,
-    "sha256": "c466a80131e9f8090940764522ef153f0785c0f63887c0a2ddad27542487fc7b"
+    "bytes": 11932,
+    "sha256": "8300a6b0d62871567bc6debf483a729ffff671ec2c2e71617acca63006e94aaa"
   },
   {
     "path": "app/probe_forwarder.py",
@@ -906,8 +916,8 @@
   },
   {
     "path": "app/speech_pipeline.py",
-    "bytes": 5709,
-    "sha256": "31f67f64a3c6ccf06ab5ee2939beeaf5c016e5b8296bb767b2b359786d2a11c4"
+    "bytes": 5849,
+    "sha256": "b0f2ca887d2720eae31d3d6d68c0158f62330a46d6829c81796f55a3d702a4ab"
   },
   {
     "path": "app/speech_preferences.py",
@@ -1723,6 +1733,11 @@
     "path": "tests/test_network_trace.py",
     "bytes": 960,
     "sha256": "1dd8be675c9dd94840afc138819f7b9806c5feb679917e2e62898c97fb57a4f0"
+  },
+  {
+    "path": "tests/test_ollama_backend.py",
+    "bytes": 9778,
+    "sha256": "eb66dcf8f34d3240c1cbfb72bef00fc2f33e9904b2f71c79d34443f43240827c"
   },
   {
     "path": "tests/test_openai_api.py",

@@ -58,6 +58,7 @@ def metric(root,kind,report):
             'full_segments','comparison_segments','nonquiet_pcm_blocks','identical_nonquiet_pcm_extras'),
         'codex':('backend','transport','elapsed_seconds','answer_chars','tools','fresh_ha_read',
                  'ha_read_seconds','success','error_code','http_status','provider_error_code','action_unconfirmed','model','api_requests','tool_calls','mcp_seconds','input_tokens','output_tokens','cached_input_tokens')}
+    allowed['ollama']=('model','elapsed_seconds','success','action_unconfirmed','api_requests','tool_calls','mcp_seconds','tools')
     if kind not in allowed: raise ValueError('Unknown metric category')
     safe={key:report[key] for key in allowed[kind] if key in report}
     if kind=='codex':

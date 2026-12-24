@@ -17,6 +17,7 @@ def ai_ready(root,ai=None,codex=None):
  if ai is None:
   from ai_backend_settings import public_state
   ai=public_state(root)
+ if ai.get('backend')=='ollama':return ai.get('connection_check',{}).get('ok') is True
  if ai.get('backend') in ('openai','deepseek'):return ai.get('api_key_configured') is True and ai.get('connection_check',{}).get('ok') is True
  if codex is None:
   from codex_auth import manager

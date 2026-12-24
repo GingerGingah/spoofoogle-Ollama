@@ -428,3 +428,5 @@ class Engine:
             close()
             from openai_api_backend import close as close_api
             close_api()
+            from ollama_backend import close as close_ollama
+            close_ollama()

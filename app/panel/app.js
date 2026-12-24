@@ -511,9 +511,10 @@ $('#main').addEventListener('click',async e=>{
 });
 
 let accountUsageCache={},accountUsageBusy=new Set();
-function aiAccountUsage(){return uiH`<section class="ai-account-usage" id="ai-account-usage">${aiAccountUsageContent($('#ai-provider')?.value||state.ai_backend?.backend||'codex')}</section>`;}
+function aiAccountUsage(){const provider=$('#ai-provider')?.value||state.ai_backend?.backend||'codex';return uiH`<section class="ai-account-usage" id="ai-account-usage">${provider==='ollama'?'':aiAccountUsageContent(provider)}</section>`;}
 function quotaWindow(minutes){if(minutes===10080)return uiT('Limit tygodniowy');if(minutes===1440)return uiT('Limit 24 h');return minutes%60===0?uiText`Limit ${minutes/60} h`:uiText`Limit ${minutes} min`;}
 function aiAccountUsageContent(provider){
+ if(provider==='ollama')return '';
  const cached=accountUsageCache[provider],value=cached?.revision===state.ai_backend?.revision?cached:null,loading=accountUsageBusy.has(provider),number=value=>Number(value).toLocaleString(window.SpoofoogleI18n.locale,{maximumFractionDigits:6});
  let content='';
  if(provider==='openai')content=uiH`<p>Zwykły klucz OpenAI API nie udostępnia tu salda. Koszty organizacji wymagają osobnego klucza administracyjnego.</p><a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener noreferrer">Rozliczenia OpenAI ↗</a>`;
@@ -550,20 +551,20 @@ function apiModelOptions(b,chosen=b.model){
 }
 
 function aiBackendStatus(){
- const b=state.ai_backend||{},auth=state.codex_auth||{},apiMode=['openai','deepseek'].includes(b.backend);
+ const b=state.ai_backend||{},auth=state.codex_auth||{},connectionMode=['openai','deepseek','ollama'].includes(b.backend);
  const draft=$('#ai-provider')?.value,pending=draft&&draft!==b.backend;
  const failure=b.providers?.[draft||b.backend]?.last_error;
  if(failure){const issue=apiIssue(failure.error_code);return uiH`<span class="tag ${issue.kind}">${esc(issue.label)}</span><small class="muted">${esc(issue.message)}</small>`;}
- const connected=!pending&&(apiMode?b.connection_check?.ok===true:auth.installed===true&&auth.authenticated===true&&auth.method==='chatgpt');
- return uiH`<span class="mcp-status ${connected?'is-connected':''}">${pending?uiT('Wybrany · zapisz'):connected?uiT('Połączono'):uiT('Wymaga połączenia')}</span><small class="muted">${apiMode?uiT('Status według ostatniego testu API.'):uiT('Status logowania Codex CLI. Nie jest testem odpowiedzi modelu.')}</small>`;
+ const connected=!pending&&(connectionMode?b.connection_check?.ok===true:auth.installed===true&&auth.authenticated===true&&auth.method==='chatgpt');
+ return uiH`<span class="mcp-status ${connected?'is-connected':''}">${pending?uiT('Wybrany · zapisz'):connected?uiT('Połączono'):uiT('Wymaga połączenia')}</span><small class="muted">${connectionMode?uiT(b.backend==='ollama'?'Status według ostatniego testu lokalnego Ollama.':'Status według ostatniego testu API.'):uiT('Status logowania Codex CLI. Nie jest testem odpowiedzi modelu.')}</small>`;
 }
 function updateAiBackendStatus(){const container=$('#ai-backend-status');if(container)replaceChangedContent(container,aiBackendStatus());}
 
 function aiBackendForm(includeMcp=true){
  const b=state.ai_backend;
  if(!b)return window.SpoofoogleI18n.htmlString('<div class="info-banner">Przeładuj serwer panelu, aby skonfigurować backend API.</div>');
- const apiMode=['openai','deepseek'].includes(b.backend),provider=b.backend==='deepseek'?'deepseek':'openai',profile=b.providers?.[provider]||b;
- return (includeMcp?mcpConnectionForm(b):'')+uiH`<form class="card form-card ai-backend-form" id="ai-backend-form" data-backend-revision="${esc(b.revision)}"><h2>Backend AI dla całego domu</h2><div id="ai-backend-status" class="mcp-connection-status">${aiBackendStatus()}</div><p class="muted">Wybór dotyczy wszystkich głośników. Każdy zachowuje własną historię, pokój i kontekst. Proste polecenia nadal mogą być obsługiwane lokalnie przez HA.</p><div class="field"><label for="ai-provider">Sposób połączenia</label><select id="ai-provider" name="backend"><option value="codex" ${!apiMode?'selected':''}>Codex CLI</option><option value="openai" ${b.backend==='openai'?'selected':''}>OpenAI API</option><option value="deepseek" ${b.backend==='deepseek'?'selected':''}>DeepSeek API</option></select></div><section id="codex-auth-controls" ${apiMode?'hidden':''}><div id="codex-auth-content">${codexAuthContent()}</div><div class="field" id="cli-model-field" ><label for="cli-model">Model Codex CLI</label><select id="cli-model" name="cli_model">${cliModelOptions(b.cli_model||'')}</select><button type="button" class="text-button" data-cli-models>Odśwież modele</button><small id="cli-model-status">Lista modeli pochodzi z zalogowanego Codexa. Wybrany model jest wspólny dla wszystkich głośników.</small></div></section><fieldset id="openai-fields" data-provider="${provider}" ${apiMode?'':'hidden disabled'}><div class="settings-grid"><div class="field"><label for="api-model">Model API</label><select id="api-model" name="model" required>${apiModelOptions({...profile,backend:provider})}</select><div class="voice-actions api-model-actions"><button type="button" class="text-button" data-api-models>Odśwież modele</button><button type="button" class="text-button" data-api-effort-focus>Ustaw effort ↓</button></div><small id="api-model-status">Lista modeli dotyczy wybranego dostawcy i klucza.</small></div><div class="field"><label for="openai-api-key">Klucz API</label><input id="openai-api-key" name="api_key" type="password" autocomplete="new-password" maxlength="2048" placeholder="${profile.api_key_configured?uiT('Klucz jest zapisany · puste pole zachowuje klucz'):'sk-…'}"><small id="api-key-status">${profile.api_key_configured?uiT('Klucz jest skonfigurowany.'):uiT('Brak klucza API.')}</small><small>Nigdy nie odsyłamy klucza do przeglądarki.</small><div class="voice-actions"><button type="button" class="button secondary" data-delete-api-key disabled>Usuń klucz API</button></div><small id="api-key-delete-note"></small></div><div class="field"><label class="toggle-field" id="api-web-search-field"><input name="web_search" type="checkbox" ${profile.web_search?'checked':''}> Wyszukiwanie w internecie przez OpenAI API</label></div></div><p class="muted" id="api-provider-note"></p><p class="muted">HA jest opcjonalny. Klucze i modele OpenAI oraz DeepSeek są zapisywane osobno.</p><p class="muted">API jest rozliczane przez wybranego dostawcę. Test sprawdza dostęp do modelu i MCP, bez wykonywania poleceń w domu; nie sprawdza salda ani odpowiedzi głosowej.</p><div class="voice-actions"><button type="button" class="button secondary" data-api-check>Sprawdź API i MCP</button></div></fieldset>${aiAccountUsage()}<p id="ai-backend-error" role="alert" class="form-error"></p><div class="save-row"><span>Ustawienia dostawcy są wspólne</span><button type="submit" class="button primary">Zapisz backend AI</button></div></form>`;
+ const apiMode=['openai','deepseek'].includes(b.backend),ollamaMode=b.backend==='ollama',provider=b.backend==='deepseek'?'deepseek':'openai',profile=b.providers?.[provider]||b;
+ return (includeMcp?mcpConnectionForm(b):'')+uiH`<form class="card form-card ai-backend-form" id="ai-backend-form" data-backend-revision="${esc(b.revision)}"><h2>Backend AI dla całego domu</h2><div id="ai-backend-status" class="mcp-connection-status">${aiBackendStatus()}</div><p class="muted">Wybór dotyczy wszystkich głośników. Każdy zachowuje własną historię, pokój i kontekst. Proste polecenia nadal mogą być obsługiwane lokalnie przez HA.</p><div class="field"><label for="ai-provider">Sposób połączenia</label><select id="ai-provider" name="backend"><option value="codex" ${!apiMode&&!ollamaMode?'selected':''}>Codex CLI</option><option value="openai" ${b.backend==='openai'?'selected':''}>OpenAI API</option><option value="deepseek" ${b.backend==='deepseek'?'selected':''}>DeepSeek API</option><option value="ollama" ${ollamaMode?'selected':''}>Ollama (lokalny)</option></select></div><section id="codex-auth-controls" ${apiMode||ollamaMode?'hidden':''}><div id="codex-auth-content">${codexAuthContent()}</div><div class="field" id="cli-model-field" ><label for="cli-model">Model Codex CLI</label><select id="cli-model" name="cli_model">${cliModelOptions(b.cli_model||'')}</select><button type="button" class="text-button" data-cli-models>Odśwież modele</button><small id="cli-model-status">Lista modeli pochodzi z zalogowanego Codexa. Wybrany model jest wspólny dla wszystkich głośników.</small></div></section><fieldset id="openai-fields" data-provider="${provider}" ${apiMode?'':'hidden disabled'}><div class="settings-grid"><div class="field"><label for="api-model">Model API</label><select id="api-model" name="model" required>${apiModelOptions({...profile,backend:provider})}</select><div class="voice-actions api-model-actions"><button type="button" class="text-button" data-api-models>Odśwież modele</button><button type="button" class="text-button" data-api-effort-focus>Ustaw effort ↓</button></div><small id="api-model-status">Lista modeli dotyczy wybranego dostawcy i klucza.</small></div><div class="field"><label for="openai-api-key">Klucz API</label><input id="openai-api-key" name="api_key" type="password" autocomplete="new-password" maxlength="2048" placeholder="${profile.api_key_configured?uiT('Klucz jest zapisany · puste pole zachowuje klucz'):'sk-…'}"><small id="api-key-status">${profile.api_key_configured?uiT('Klucz jest skonfigurowany.'):uiT('Brak klucza API.')}</small><small>Nigdy nie odsyłamy klucza do przeglądarki.</small><div class="voice-actions"><button type="button" class="button secondary" data-delete-api-key disabled>Usuń klucz API</button></div><small id="api-key-delete-note"></small></div><div class="field"><label class="toggle-field" id="api-web-search-field"><input name="web_search" type="checkbox" ${profile.web_search?'checked':''}> Wyszukiwanie w internecie przez OpenAI API</label></div></div><p class="muted" id="api-provider-note"></p><p class="muted">HA jest opcjonalny. Klucze i modele OpenAI oraz DeepSeek są zapisywane osobno.</p><p class="muted">API jest rozliczane przez wybranego dostawcę. Test sprawdza dostęp do modelu i MCP, bez wykonywania poleceń w domu; nie sprawdza salda ani odpowiedzi głosowej.</p><div class="voice-actions"><button type="button" class="button secondary" data-api-check>Sprawdź API i MCP</button></div></fieldset><fieldset id="ollama-fields" ${ollamaMode?'':'hidden disabled'}><div class="settings-grid"><div class="field"><label for="ollama-base-url">Adres Ollama</label><input id="ollama-base-url" name="base_url" type="url" required maxlength="512" value="${esc(b.base_url||b.ollama?.base_url||'http://192.168.0.31:11434')}" placeholder="http://192.168.0.31:11434"><small>Adres HTTP prywatnego serwera Ollama w sieci lokalnej. Nie używaj adresu publicznego.</small></div><div class="field"><label for="ollama-model">Model lokalny</label><input id="ollama-model" name="model" required maxlength="100" value="${esc(ollamaMode?b.model:(b.ollama?.model||'gemma4:12b'))}" placeholder="gemma4:12b"><small>Nazwa musi dokładnie odpowiadać modelowi zainstalowanemu w Ollama.</small></div></div><p class="muted">Połączenie używa natywnego Ollama API. Nie wymaga klucza API ani wysyłania rozmów do dostawcy chmurowego.</p><div class="voice-actions"><button type="button" class="button secondary" data-ollama-check>Sprawdź Ollama i MCP</button></div></fieldset>${aiAccountUsage()}<p id="ai-backend-error" role="alert" class="form-error"></p><div class="save-row"><span>Ustawienia dostawcy są wspólne</span><button type="submit" class="button primary">Zapisz backend AI</button></div></form>`;
 }
 
 function syncAiProviderCards(){
@@ -577,21 +578,21 @@ function syncAiProviderFields(){
  const provider=$('#ai-provider'),fields=$('#openai-fields');if(!provider||!fields)return;
  syncAiProviderCards();
  const usage=$('#ai-account-usage');if(usage)replaceChangedContent(usage,aiAccountUsageContent(provider.value));
- const apiMode=['openai','deepseek'].includes(provider.value),chosen=provider.value==='deepseek'?'deepseek':'openai',profile=apiProfile(chosen);
+ const apiMode=['openai','deepseek'].includes(provider.value),ollamaMode=provider.value==='ollama',chosen=provider.value==='deepseek'?'deepseek':'openai',profile=apiProfile(chosen);
  if(fields.dataset.provider!==chosen){
   fields.dataset.provider=chosen;$('#openai-api-key').value='';
   $('#api-model').innerHTML=apiModelOptions(profile);fields.querySelector('[name=web_search]').checked=!!profile.web_search;
  }
- fields.hidden=!apiMode;fields.disabled=!apiMode;const auth=$('#codex-auth-controls');if(auth)auth.hidden=apiMode;
- const cliModelField=$('#cli-model-field');if(cliModelField)cliModelField.hidden=apiMode;
+ fields.hidden=!apiMode;fields.disabled=!apiMode;const ollama=$('#ollama-fields');if(ollama){ollama.hidden=!ollamaMode;ollama.disabled=!ollamaMode;}const auth=$('#codex-auth-controls');if(auth)auth.hidden=apiMode||ollamaMode;
+ const cliModelField=$('#cli-model-field');if(cliModelField)cliModelField.hidden=apiMode||ollamaMode;const usageSection=$('#ai-account-usage');if(usageSection)usageSection.hidden=ollamaMode;
  const web=$('#api-web-search-field');if(web){web.hidden=chosen==='deepseek';web.querySelector('input').disabled=chosen==='deepseek';}
  $('#openai-api-key').placeholder=profile.api_key_configured?uiT('Klucz jest zapisany · puste pole zachowuje klucz'):'sk-…';
  setStableText($('#api-key-status'),profile.api_key_configured?uiT('Klucz jest skonfigurowany.'):uiT('Brak klucza API.'));
  const remove=$('[data-delete-api-key]');if(remove)remove.disabled=!(profile.api_key_saved??profile.api_key_source==='file');
  setStableText($('#api-key-delete-note'),profile.api_key_source==='environment'?uiT('Klucz ze środowiska serwera — nie można usunąć go z panelu.'):'');
  setStableText($('#api-provider-note'),chosen==='deepseek'?uiT('DeepSeek: Niski wyłącza rozumowanie, Średni używa low, Wysoki używa high. Wyszukiwanie WWW nie jest dostępne w tej integracji.'):uiT('Effort OpenAI API ustawisz w sekcji Odpowiedzi.'));
- const effortLabel=$('label[for="effort"]');if(effortLabel)setStableText(effortLabel,apiMode?(chosen==='deepseek'?'Effort DeepSeek API':'Effort OpenAI API'):'Effort Codex CLI');
- if(!apiMode&&!cliModelsLoaded&&!cliModelsLoading)loadCliModels();
+ const effortLabel=$('label[for="effort"]');if(effortLabel)setStableText(effortLabel,ollamaMode?'Effort nie dotyczy Ollama':apiMode?(chosen==='deepseek'?'Effort DeepSeek API':'Effort OpenAI API'):'Effort Codex CLI');
+ if(!apiMode&&!ollamaMode&&!cliModelsLoaded&&!cliModelsLoading)loadCliModels();
  const revision=chosen+':'+state.ai_backend?.revision;
  if(apiMode&&profile.api_key_configured&&apiModelsRevision!==revision&&!apiModelsLoading)loadApiModels();
 }
@@ -642,6 +643,8 @@ $('#main').addEventListener('submit',async e=>{
   data.api_provider=data.backend;
   Object.assign(data,{model:String(v.get('model')).trim(),web_search:data.backend==='openai'&&v.has('web_search')});
   for(const field of ['api_key'])if(String(v.get(field)||'').trim())data[field]=String(v.get(field)).trim();
+ }else if(data.backend==='ollama'){
+  data.base_url=String(v.get('base_url')||'').trim();data.model=String(v.get('model')||'').trim();
  }
  savingSettings=true;stateEpoch++;f.inert=true;let saved=false;
  try{
@@ -656,12 +659,12 @@ $('#main').addEventListener('submit',async e=>{
 });
 
 $('#main').addEventListener('click',async e=>{
- const b=e.target.closest('[data-api-check]');if(!b)return;
+ const b=e.target.closest('[data-api-check],[data-ollama-check]');if(!b)return;
  if(dirty||savingSettings){toast(uiT('Najpierw zapisz zmiany formularza.'));return;}
  savingSettings=true;stateEpoch++;b.disabled=true;let checked=false;
  try{
   const result=await api('/api/ai/check',{});state.ai_backend=result.ai_backend;checked=true;
-  toast(uiT('Połączenie API potwierdzone. Test nie wykonywał akcji w domu.'));
+  toast(uiT(state.ai_backend.backend==='ollama'?'Połączenie Ollama i MCP potwierdzone. Test nie wykonywał akcji w domu.':'Połączenie API potwierdzone. Test nie wykonywał akcji w domu.'));
  }catch(error){const message=$('#ai-backend-error');if(message)message.textContent=error.message;toast(error.message);}
  finally{savingSettings=false;if(b.isConnected)b.disabled=false;}
  if(checked)await refresh();
