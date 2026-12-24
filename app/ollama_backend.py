@@ -35,10 +35,11 @@ def pc_test_requested(question):
         return False
     text = question.casefold()
     filename = 'hello.txt' in text
+    desktop = 'desktop' in text
     create_action = any(word in text for word in ('create', 'make', 'write', 'save'))
     exact_content = any(phrase in text for phrase in
                         ('content hello', 'with hello', 'containing hello', 'text hello'))
-    return filename and create_action and exact_content
+    return filename and desktop and create_action and exact_content
 
 
 def mark_pc_test_used(root):
