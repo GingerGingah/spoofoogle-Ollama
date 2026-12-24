@@ -142,7 +142,7 @@ async def run_turn(client, session, available, options, instructions, messages, 
                     output = tool_text(result)
                     if not read_only:
                         executed[signature] = output
-            messages.append({'role': 'tool', 'content': output})
+            messages.append({'role': 'tool', 'tool_name': name, 'content': output})
     raise RuntimeError('Ollama tool-call round budget exceeded.')
 
 
