@@ -137,6 +137,7 @@ def prompt(root, question, history):
     messages = history_messages(history) + [{'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}]
     instructions = context['system_instructions']
     if pc_device_enabled(root):
+        instructions = instructions.replace('Spoofoogle', preferences['assistant_name'], 1)
         instructions += (
             '\n\nWindows PC tool restrictions:\n'
             'The only permitted Windows PC action is the user-approved one-off test. '
