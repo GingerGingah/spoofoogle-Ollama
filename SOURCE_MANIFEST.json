@@ -481,8 +481,8 @@
   },
   {
     "path": "app/installation_wizard.py",
-    "bytes": 6346,
-    "sha256": "e3d6df13aa07ddde24ce81232a117d466a3110493624d41667d9cf93c0f9d29a"
+    "bytes": 6433,
+    "sha256": "60b1d1dd50e63ba0b9052d3cc35ea9e927c7c8b6c94a9fd1fff65c0a5f876830"
   },
   {
     "path": "app/legacy_h2_headers.py",
