@@ -1,4 +1,4 @@
-name: Refresh source manifest
+name: Refresh source manifest (temporary)
 on:
   push:
     branches:
