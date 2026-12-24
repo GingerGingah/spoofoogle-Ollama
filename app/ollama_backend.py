@@ -1,0 +1,258 @@
+"""Native Ollama /api/chat adapter with guarded local MCP tool execution."""
+import asyncio, hashlib, json, logging, time
+from contextlib import AsyncExitStack
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from ai_backend_settings import config, optional_mcp_connection, _fingerprint
+
+ROOT = Path(__file__).resolve().parent
+CORE_TOOLS = ('ha_search', 'ha_get_state', 'ha_call_service',
+              'ha_list_floors_areas', 'ha_get_skill_guide')
+MAX_ROUNDS = 7
+MAX_TOOL_CALLS = 12
+
+
+def validate_base_url(value):
+    import ipaddress
+    if not isinstance(value, str) or len(value) > 512 or any(ord(c) < 32 for c in value):
+        raise ValueError('Invalid Ollama address.')
+    try:
+        parsed = urlsplit(value.strip())
+        host = parsed.hostname
+        address = ipaddress.ip_address(host) if host else None
+        port = parsed.port
+    except (ValueError, TypeError):
+        raise ValueError('Invalid Ollama address.') from None
+    if (parsed.scheme != 'http' or address is None or
+            not (address.is_private or address.is_loopback) or
+            address.is_link_local or address.is_unspecified or address.is_multicast or address.is_reserved or parsed.username or parsed.password or
+            parsed.query or parsed.fragment or parsed.path not in ('', '/') or
+            (port is not None and not 1 <= port <= 65535)):
+        raise ValueError('Ollama must use an HTTP address on a private LAN or loopback IP.')
+    port = port or 11434
+    return 'http://' + (f'[{host}]' if ':' in host else host) + f':{port}'
+
+
+def history_messages(history):
+    from openai_api_backend import history_messages as validate_history
+    return validate_history(history)
+
+
+def prompt(root, question, history):
+    from assistant_presentation import local_time, clock_context
+    from agent_context import effective
+    from agent_preferences import load
+    from ha_entity_catalog import context as entity_context, refresh_in_background, prefetch_states
+    connection = optional_mcp_connection(root)
+    if connection:
+        refresh_in_background()
+    fresh = prefetch_states(question) if connection else None
+    context = effective(root, backend='ollama')
+    preferences = load(root)
+    payload = {
+        'local_time': local_time(root).isoformat(),
+        'local_clock': clock_context(root),
+        'current_voice_device': context['current_voice_device'],
+        'configured_context': context['configured_context'],
+        'voice_preferences': preferences,
+        'known_entity_identities_not_live_states': entity_context(question) if connection else [],
+        'fresh_ha_read_from_this_turn': fresh,
+        'current_user_request': question,
+    }
+    messages = history_messages(history) + [{'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}]
+    return context['system_instructions'], messages, preferences
+
+
+async def run_turn(client, session, available, options, instructions, messages, stats, cancel_check=None):
+    from openai_api_backend import function_tool, DISCOVER, discover, tool_text, tool_failed
+    def cancelled():
+        if cancel_check is not None and cancel_check():
+            from voice_agent_budget import VoiceTurnCancelled
+            raise VoiceTurnCancelled()
+
+    by_name = {tool.name: tool for tool in available}
+    active = {name for name in CORE_TOOLS if name in by_name}
+    executed = {}
+    for _ in range(MAX_ROUNDS):
+        cancelled()
+        tools = []
+        for name in sorted(active):
+            definition = function_tool(by_name[name])
+            tools.append({'type': 'function', 'function': {
+                'name': definition['name'], 'description': definition['description'],
+                'parameters': definition['parameters']}})
+        if available:
+            tools.append({'type': 'function', 'function': {
+                'name': DISCOVER['name'], 'description': DISCOVER['description'],
+                'parameters': DISCOVER['parameters']}})
+        payload = {'model': options['model'], 'messages': [{'role': 'system', 'content': instructions}, *messages],
+                   'stream': False, 'tools': tools, 'options': {'temperature': 0.2, 'num_predict': 2048}}
+        response = await client.post('/api/chat', json=payload)
+        response.raise_for_status()
+        data = response.json()
+        message = data.get('message')
+        if not isinstance(message, dict):
+            raise RuntimeError('Ollama returned an invalid chat response.')
+        stats['api_requests'] += 1
+        cancelled()
+        calls = message.get('tool_calls') or []
+        if not calls:
+            answer = message.get('content', '').strip()
+            if not answer or len(answer) > 12000:
+                raise RuntimeError('Ollama returned an invalid answer.')
+            return answer
+        # Preserve the exact assistant tool-call message for Ollama's next turn.
+        messages.append(message)
+        for call in calls:
+            cancelled()
+            stats['tool_calls'] += 1
+            if stats['tool_calls'] > MAX_TOOL_CALLS:
+                raise RuntimeError('Tool budget exceeded.')
+            function = call.get('function') if isinstance(call, dict) else None
+            name = function.get('name') if isinstance(function, dict) else None
+            args = function.get('arguments') if isinstance(function, dict) else None
+            if not isinstance(name, str) or not isinstance(args, dict):
+                raise ValueError('Invalid Ollama tool call.')
+            if name == 'ha_discover_tools':
+                found = discover(available, args.get('query', ''))
+                active.update(tool.name for tool in found)
+                output = json.dumps({'enabled_tools': [tool.name for tool in found]}, ensure_ascii=False)
+            else:
+                if name not in active:
+                    raise ValueError('Tool not enabled.')
+                tool = by_name[name]
+                from jsonschema import validate
+                validate(args, tool.inputSchema)
+                read_only = getattr(getattr(tool, 'annotations', None), 'readOnlyHint', False) is True
+                signature = name + '|' + json.dumps(args, sort_keys=True, separators=(',', ':'))
+                if not read_only and signature in executed:
+                    output = executed[signature]
+                else:
+                    stats['action_started'] = stats['action_started'] or not read_only
+                    cancelled()
+                    started = time.monotonic()
+                    result = await session.call_tool(name, args)
+                    stats['mcp_seconds'] += time.monotonic() - started
+                    failed = tool_failed(result)
+                    stats['tools'].append({'type': 'mcp_tool_call', 'server': 'home-assistant',
+                                           'tool': name, 'status': 'failed' if failed else 'completed'})
+                    if failed:
+                        raise RuntimeError('Home Assistant reported a tool error.')
+                    output = tool_text(result)
+                    if not read_only:
+                        executed[signature] = output
+            messages.append({'role': 'tool', 'content': output})
+    raise RuntimeError('Ollama tool-call round budget exceeded.')
+
+
+async def _chat(options, instructions, messages, stats, connection, cancel_check=None):
+    import httpx
+    from openai_api_backend import connect_mcp
+    timeout = httpx.Timeout(45, connect=5)
+    async with AsyncExitStack() as stack:
+        client = await stack.enter_async_context(httpx.AsyncClient(
+            base_url=options['base_url'], trust_env=False, timeout=timeout,
+            headers={'Content-Type': 'application/json'}))
+        session = available = None
+        if connection:
+            session, available = await connect_mcp(stack, connection)
+        else:
+            available = []
+        return await run_turn(client, session, available, options, instructions, messages, stats, cancel_check)
+
+
+def answer(question, history=None):
+    from voice_agent_budget import check_cancelled, current_cancellation, VoiceTurnCancelled
+    check_cancelled()
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError('Expected nonempty question.')
+    started = time.monotonic()
+    stats = {'api_requests': 0, 'tool_calls': 0, 'mcp_seconds': 0.0,
+             'tools': [], 'action_started': False}
+    options = config(ROOT, 'ollama')
+    success = False
+    try:
+        options['base_url'] = validate_base_url(options.get('base_url'))
+        if not isinstance(options.get('model'), str) or not options['model'] or len(options['model']) > 100:
+            raise ValueError('Invalid Ollama model configuration.')
+        instructions, messages, _ = prompt(ROOT, question, history)
+        connection = optional_mcp_connection(ROOT)
+        async def run():
+            async with asyncio.timeout(55):
+                return await _chat(options, instructions, messages, stats, connection,
+                                   cancel_check=current_cancellation())
+        result = asyncio.run(run())
+        check_cancelled()
+        success = True
+        return result
+    except VoiceTurnCancelled:
+        raise
+    except Exception as error:
+        logging.warning('[ollama-agent] request failed error_type=%s action_started=%s',
+                        type(error).__name__, stats['action_started'])
+        stats['action_unconfirmed'] = stats['action_started']
+        try:
+            from speech_languages import selected
+            language = selected(ROOT)
+        except Exception:
+            language = 'en'
+        if stats['action_started']:
+            return ('Nie mogę potwierdzić wyniku polecenia w Home Assistant. Sprawdź stan urządzenia przed ponowną próbą.' if language == 'pl'
+                    else 'I cannot confirm the Home Assistant action result. Check the device state before trying again.')
+        return ('Nie udało się uzyskać odpowiedzi z lokalnego modelu Ollama. Sprawdź adres i model.' if language == 'pl'
+                else 'The local Ollama model could not answer. Check its address and model.')
+    finally:
+        if stats['action_started'] and not success:
+            stats['action_unconfirmed'] = True
+        from privacy import metric
+        metric(ROOT, 'ollama', {**{k: v for k, v in stats.items() if k != 'action_started'},
+               'model': options['model'], 'elapsed_seconds': round(time.monotonic() - started, 3),
+               'success': success})
+
+
+def check_connection(root, options=None, connection=None):
+    import httpx
+    options = options or config(root, 'ollama')
+    base_url = validate_base_url(options.get('base_url'))
+    model = options.get('model')
+    if not isinstance(model, str) or not model or len(model) > 100:
+        raise ValueError('Invalid Ollama model name.')
+    connection = connection if connection is not None else optional_mcp_connection(root)
+    async def check():
+        async with httpx.AsyncClient(base_url=base_url, trust_env=False, timeout=httpx.Timeout(10, connect=4)) as client:
+            tags = await client.get('/api/tags')
+            tags.raise_for_status()
+            models = tags.json().get('models', [])
+            if model not in {item.get('name') for item in models if isinstance(item, dict)}:
+                raise ValueError('Selected model is not installed on the Ollama server.')
+            shown = await client.post('/api/show', json={'model': model, 'verbose': False})
+            shown.raise_for_status()
+            details = shown.json()
+            if not isinstance(details, dict):
+                raise ValueError('Ollama returned invalid model information.')
+            tool_count = 0
+            if connection:
+                if not isinstance(details.get('capabilities'), list) or 'tools' not in details['capabilities']:
+                    raise ValueError('Selected Ollama model does not advertise tool calling.')
+                from openai_api_backend import connect_mcp
+                async with AsyncExitStack() as stack:
+                    _, tools = await connect_mcp(stack, connection)
+                    tool_count = len(tools)
+            fingerprint = _fingerprint([base_url, model, connection or {}])
+            return {'ok': True, 'checked_at': time.time(), 'model': model,
+                    'base_url': base_url, 'mcp_tools': tool_count,
+                    'read_only_test': True, 'provider': 'ollama', 'fingerprint': fingerprint}
+    try:
+        return asyncio.run(check())
+    except ImportError:
+        raise ValueError('httpx or MCP dependency is unavailable.') from None
+    except Exception as error:
+        if isinstance(error, ValueError):
+            raise
+        raise ValueError('Could not connect to Ollama or verify the selected model.') from None
+
+
+def close():
+    """No persistent Ollama client is retained between voice turns."""
+    return None
