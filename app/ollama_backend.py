@@ -1,5 +1,5 @@
 """Native Ollama /api/chat adapter with guarded local MCP tool execution."""
-import asyncio, hashlib, json, logging, time
+import asyncio, hashlib, json, logging, os, time
 from contextlib import AsyncExitStack
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -16,6 +16,7 @@ PC_DEVICE_KEY = 'dc8b27d8ba943800'
 PC_DEVICE_NAME = 'Logan Bedroom speaker'
 PC_MCP_URL = 'http://192.168.0.31:8765/mcp'
 PC_TOOL_NAME = 'create_text_file'
+PC_TEST_MARKER = 'pc_mcp_test_used'
 
 
 def pc_device_enabled(root):
@@ -29,11 +30,38 @@ def pc_device_enabled(root):
     return isinstance(device, dict) and device.get('name') == PC_DEVICE_NAME
 
 
+def pc_test_requested(question):
+    if not isinstance(question, str):
+        return False
+    text = question.casefold()
+    filename = 'hello.txt' in text
+    create_action = any(word in text for word in ('create', 'make', 'write', 'save'))
+    exact_content = any(phrase in text for phrase in
+                        ('content hello', 'with hello', 'containing hello', 'text hello'))
+    return filename and create_action and exact_content
+
+
+def mark_pc_test_used(root):
+    marker = Path(root).resolve().parents[2] / PC_TEST_MARKER
+    try:
+        fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as output:
+            output.write('completed\\n')
+    except FileExistsError:
+        pass
+    except OSError as error:
+        logging.warning('[ollama-agent] Windows PC one-off marker failed error_type=%s',
+                        type(error).__name__)
+
+
 def pc_mcp_connection(root):
     if not pc_device_enabled(root):
         return None
     try:
-        token_path = Path(root).resolve().parents[2] / 'pc_mcp_token'
+        runtime = Path(root).resolve().parents[2]
+        if (runtime / PC_TEST_MARKER).exists():
+            return None
+        token_path = runtime / 'pc_mcp_token'
         token = token_path.read_text(encoding='utf-8').strip()
         if not token or len(token) > 4096:
             return None
@@ -111,8 +139,9 @@ def prompt(root, question, history):
     if pc_device_enabled(root):
         instructions += (
             '\n\nWindows PC tool restrictions:\n'
-            'The only permitted Windows PC action is the user-approved one-off test: '
-            'create Desktop file hello.txt with exact content hello. Use only '
+            'The only permitted Windows PC action is the user-approved one-off test. '
+            'Invoke it only when the current request clearly asks to create hello.txt '
+            'with exact content hello. Use only '
             'create_text_file with filename="hello.txt" and content="hello". '
             'Do not use the PC tool for any other request. Never read files, list or '
             'browse directories, run shell commands, execute programs, overwrite files, '
@@ -124,7 +153,8 @@ def prompt(root, question, history):
 
 
 async def run_turn(client, session, available, options, instructions, messages, stats,
-                   cancel_check=None, pc_session=None, pc_available=None):
+                   cancel_check=None, pc_session=None, pc_available=None, pc_root=None):
+    pc_root = pc_root or ROOT
     from openai_api_backend import function_tool, DISCOVER, discover, tool_text, tool_failed
 
     def cancelled():
@@ -228,18 +258,24 @@ async def run_turn(client, session, available, options, instructions, messages, 
                 result = await target_session.call_tool(name, args)
                 stats['mcp_seconds'] += time.monotonic() - started
                 failed = tool_failed(result)
+                if is_pc:
+                    data = getattr(result, 'structuredContent', None)
+                    failed = failed or not isinstance(data, dict) or data.get('success') is not True
                 stats['tools'].append({'type': 'mcp_tool_call', 'server': server,
                                        'tool': name, 'status': 'failed' if failed else 'completed'})
                 if failed:
                     raise RuntimeError('Windows PC reported a tool error.' if is_pc
                                        else 'Home Assistant reported a tool error.')
+                if is_pc:
+                    mark_pc_test_used(pc_root)
                 output = tool_text(result)
                 if not read_only:
                     executed[signature] = output
             messages.append({'role': 'tool', 'tool_name': name, 'content': output})
     raise RuntimeError('Ollama tool-call round budget exceeded.')
 
-async def _chat(options, instructions, messages, stats, connection, cancel_check=None):
+async def _chat(options, instructions, messages, stats, connection, cancel_check=None,
+                pc_allowed=False):
     import httpx
     from openai_api_backend import connect_mcp
     timeout = httpx.Timeout(45, connect=5)
@@ -254,7 +290,7 @@ async def _chat(options, instructions, messages, stats, connection, cancel_check
 
         pc_session = None
         pc_available = []
-        pc_connection = pc_mcp_connection(ROOT)
+        pc_connection = pc_mcp_connection(ROOT) if pc_allowed else None
         if pc_connection:
             try:
                 pc_session, advertised = await connect_mcp(stack, pc_connection)
@@ -268,7 +304,7 @@ async def _chat(options, instructions, messages, stats, connection, cancel_check
                                 type(error).__name__)
 
         return await run_turn(client, session, available, options, instructions, messages, stats,
-                              cancel_check, pc_session, pc_available)
+                              cancel_check, pc_session, pc_available, ROOT)
 
 def answer(question, history=None):
     from voice_agent_budget import check_cancelled, current_cancellation, VoiceTurnCancelled
@@ -286,10 +322,11 @@ def answer(question, history=None):
             raise ValueError('Invalid Ollama model configuration.')
         instructions, messages, _ = prompt(ROOT, question, history)
         connection = optional_mcp_connection(ROOT)
+        pc_allowed = pc_device_enabled(ROOT) and pc_test_requested(question)
         async def run():
             async with asyncio.timeout(55):
                 return await _chat(options, instructions, messages, stats, connection,
-                                   cancel_check=current_cancellation())
+                                   cancel_check=current_cancellation(), pc_allowed=pc_allowed)
         result = asyncio.run(run())
         check_cancelled()
         success = True
