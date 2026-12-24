@@ -416,8 +416,8 @@
   },
   {
     "path": "app/device_agent_process.py",
-    "bytes": 4131,
-    "sha256": "08d67ce8e85613173738e0443219a5a58b41f8b0b896470d8a6780e14c39f6b8"
+    "bytes": 4128,
+    "sha256": "9d43be02727afc556543ca4bfdab2397c3de191ccd832fdcaaddb9ecaf8764e0"
   },
   {
     "path": "app/device_agent_protocol.py",
