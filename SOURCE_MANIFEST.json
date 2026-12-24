@@ -616,8 +616,8 @@
   },
   {
     "path": "app/ollama_backend.py",
-    "bytes": 12983,
-    "sha256": "fc37a542ad21e84455e6f4e832b7ee4cef48c7b12dc2a253e00788d730252d2a"
+    "bytes": 13002,
+    "sha256": "58c5705ffcc0d7aa36eae7e441c32100ddc58377fd2c39cdb2b1e66157b1c603"
   },
   {
     "path": "app/openai_api_backend.py",
@@ -1736,8 +1736,8 @@
   },
   {
     "path": "tests/test_ollama_backend.py",
-    "bytes": 9734,
-    "sha256": "1da5ee6b073335ac4a1dab8178d59d40ad1e8ac49264b1c1178b3baba5daf28b"
+    "bytes": 9778,
+    "sha256": "eb66dcf8f34d3240c1cbfb72bef00fc2f33e9904b2f71c79d34443f43240827c"
   },
   {
     "path": "tests/test_openai_api.py",
