@@ -34,6 +34,11 @@ def pc_test_requested(question):
     if not isinstance(question, str):
         return False
     text = question.casefold()
+    if any(phrase in text for phrase in
+           ("how do i", "how can i", "tell me how", "should i",
+            "do not create", "don't create", "never create",
+            "do not write", "don't write")):
+        return False
     filename = 'hello.txt' in text
     desktop = 'desktop' in text
     create_action = any(word in text for word in ('create', 'make', 'write', 'save'))
