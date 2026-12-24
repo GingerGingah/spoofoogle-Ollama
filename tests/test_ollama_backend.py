@@ -35,6 +35,18 @@ def stats():
             'tools': [], 'action_started': False}
 
 
+def pc_tool():
+    return NS(name='create_text_file', description='Create the approved one-off Windows Desktop test file',
+              inputSchema={'type': 'object',
+                           'properties': {'filename': {'type': 'string'}, 'content': {'type': 'string'}},
+                           'required': ['filename', 'content'], 'additionalProperties': False},
+              annotations=NS(readOnlyHint=False))
+
+
+def pc_call(args=None):
+    return call('create_text_file', args or {'filename': 'hello.txt', 'content': 'hello'})
+
+
 class OllamaUrlTests(unittest.TestCase):
     def test_private_lan_and_loopback_addresses_are_accepted(self):
         self.assertEqual(ollama.validate_base_url('http://192.168.0.31:11434/'),
@@ -108,6 +120,109 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
             await ollama.run_turn(client, session, [tool('ha_call_service', False)],
                 {'model': 'gemma4:12b'}, 'system', [], stats())
         session.call_tool.assert_awaited_once()
+
+
+    async def test_pc_tool_is_exposed_and_routed_to_independent_session(self):
+        client = NS(post=AsyncMock(side_effect=[
+            response(calls=[pc_call()]), response('The test file was created.')
+        ]))
+        ha_session = NS(call_tool=AsyncMock(return_value=result()))
+        pc_session = NS(call_tool=AsyncMock(return_value=result()))
+        counts = stats()
+        answer = await ollama.run_turn(client, ha_session, [tool()],
+            {'model': 'gemma4:12b'}, 'system', [], counts,
+            pc_session=pc_session, pc_available=[pc_tool()])
+        self.assertEqual(answer, 'The test file was created.')
+        pc_session.call_tool.assert_awaited_once_with(
+            'create_text_file', {'filename': 'hello.txt', 'content': 'hello'})
+        ha_session.call_tool.assert_not_awaited()
+        offered = client.post.call_args_list[0].kwargs['json']['tools']
+        self.assertIn('create_text_file', [item['function']['name'] for item in offered])
+        self.assertEqual(counts['tools'][0]['server'], 'windows-pc')
+        self.assertTrue(counts['action_started'])
+
+    async def test_home_assistant_discovery_never_discovers_pc_tools(self):
+        client = NS(post=AsyncMock(side_effect=[
+            response(calls=[call('ha_discover_tools', {'query': 'create_text_file'})]),
+            response(calls=[pc_call()]),
+            response('Done.')
+        ]))
+        ha_session = NS(call_tool=AsyncMock())
+        pc_session = NS(call_tool=AsyncMock(return_value=result()))
+        await ollama.run_turn(client, ha_session, [tool()],
+            {'model': 'gemma4:12b'}, 'system', [], stats(),
+            pc_session=pc_session, pc_available=[pc_tool()])
+        discovery_reply = next(item for item in client.post.call_args_list[1].kwargs['json']['messages']
+                               if item.get('role') == 'tool' and item.get('tool_name') == 'ha_discover_tools')
+        self.assertEqual(json.loads(discovery_reply['content'])['enabled_tools'], [])
+        ha_session.call_tool.assert_not_awaited()
+        pc_session.call_tool.assert_awaited_once()
+
+    async def test_pc_tool_rejects_anything_outside_exact_one_off_arguments(self):
+        invalid = [
+            {'filename': 'other.txt', 'content': 'hello'},
+            {'filename': 'hello.txt', 'content': 'other'},
+            {'filename': 'hello.txt', 'content': 'hello', 'extra': 'no'},
+            {'filename': '../hello.txt', 'content': 'hello'},
+        ]
+        for args in invalid:
+            with self.subTest(args=args):
+                client = NS(post=AsyncMock(return_value=response(calls=[pc_call(args)])))
+                pc_session = NS(call_tool=AsyncMock())
+                with self.assertRaises(ValueError):
+                    await ollama.run_turn(client, None, [],
+                        {'model': 'gemma4:12b'}, 'system', [], stats(),
+                        pc_session=pc_session, pc_available=[pc_tool()])
+                pc_session.call_tool.assert_not_awaited()
+
+    async def test_pc_tool_name_collision_with_home_assistant_fails_closed(self):
+        client = NS(post=AsyncMock(return_value=response(calls=[pc_call()])))
+        ha_session = NS(call_tool=AsyncMock())
+        pc_session = NS(call_tool=AsyncMock())
+        with self.assertRaises(ValueError):
+            await ollama.run_turn(client, ha_session, [tool('create_text_file')],
+                {'model': 'gemma4:12b'}, 'system', [], stats(),
+                pc_session=pc_session, pc_available=[pc_tool()])
+        ha_session.call_tool.assert_not_awaited()
+        pc_session.call_tool.assert_not_awaited()
+
+    async def test_duplicate_pc_write_is_dispatched_only_once(self):
+        client = NS(post=AsyncMock(side_effect=[
+            response(calls=[pc_call(), pc_call()]), response('Done.')
+        ]))
+        pc_session = NS(call_tool=AsyncMock(return_value=result()))
+        await ollama.run_turn(client, None, [],
+            {'model': 'gemma4:12b'}, 'system', [], stats(),
+            pc_session=pc_session, pc_available=[pc_tool()])
+        pc_session.call_tool.assert_awaited_once()
+
+    async def test_failed_pc_tool_stops_following_calls_and_marks_action_unconfirmed(self):
+        client = NS(post=AsyncMock(return_value=response(calls=[pc_call(), pc_call()])))
+        pc_session = NS(call_tool=AsyncMock(return_value=result(False)))
+        counts = stats()
+        with self.assertRaises(RuntimeError):
+            await ollama.run_turn(client, None, [],
+                {'model': 'gemma4:12b'}, 'system', [], counts,
+                pc_session=pc_session, pc_available=[pc_tool()])
+        pc_session.call_tool.assert_awaited_once()
+        self.assertTrue(counts['action_started'])
+
+    def test_pc_device_gate_requires_exact_bedroom_workspace_and_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = Path(directory) / 'runtime'
+            app = runtime / 'device_agents' / ollama.PC_DEVICE_KEY / 'app'
+            app.mkdir(parents=True)
+            (app / 'voice_device.json').write_text(
+                json.dumps({'name': ollama.PC_DEVICE_NAME}), encoding='utf-8')
+            self.assertTrue(ollama.pc_device_enabled(app))
+            other = runtime / 'device_agents' / 'another-speaker' / 'app'
+            other.mkdir(parents=True)
+            (other / 'voice_device.json').write_text(
+                json.dumps({'name': ollama.PC_DEVICE_NAME}), encoding='utf-8')
+            self.assertFalse(ollama.pc_device_enabled(other))
+            (app / 'voice_device.json').write_text(
+                json.dumps({'name': 'Another speaker'}), encoding='utf-8')
+            self.assertFalse(ollama.pc_device_enabled(app))
 
 
 class OllamaSettingsTests(unittest.TestCase):
