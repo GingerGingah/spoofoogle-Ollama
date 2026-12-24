@@ -159,7 +159,7 @@ def save(root,data):
   elif data.get('mcp_token'):
    if not stored.get('mcp_url'):raise ValueError('Podaj adres MCP razem z tokenem.')
    stored['mcp_token']=data['mcp_token']
-  key=stored.get(name) or os.environ.get('DEEPSEEK_API_KEY' if provider=='deepseek' else 'OPENAI_API_KEY','') checked=None
+  key=stored.get(name) or os.environ.get('DEEPSEEK_API_KEY' if provider=='deepseek' else 'OPENAI_API_KEY','');checked=None
  if backend in API_DEFAULTS:
   if not key:raise ValueError('Najpierw podaj klucz API wybranego dostawcy.')
   if not current['dependencies_ready']:raise ValueError('Zainstaluj biblioteki API i MCP na serwerze.')
