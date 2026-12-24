@@ -219,7 +219,8 @@ class OllamaToolLoopTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(ollama.pc_test_requested(
             'Create hello.txt on my Desktop with the content hello'))
         for request in ('Do it', 'Create notes.txt with hello',
-                        'What is on my Desktop?', 'Create hello.txt'):
+                        'What is on my Desktop?', 'Create hello.txt',
+                        'Create hello.txt with the content hello'):
             with self.subTest(request=request):
                 self.assertFalse(ollama.pc_test_requested(request))
 
