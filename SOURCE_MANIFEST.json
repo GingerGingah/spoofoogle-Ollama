@@ -556,8 +556,8 @@
   },
   {
     "path": "app/locales/ui.en.json",
-    "bytes": 159375,
-    "sha256": "ff5c1691b128b29be4b0d456cfcf52131a29b93b919677052ac75d18d7b24e56"
+    "bytes": 160451,
+    "sha256": "8a6cbb43b60306d2a19afd28e38d26b0e370701cc9989bbb165e0ee34023a8e0"
   },
   {
     "path": "app/managed_oauth_capture.py",
@@ -661,8 +661,8 @@
   },
   {
     "path": "app/panel/i18n_catalog.js",
-    "bytes": 153190,
-    "sha256": "dacc48fe3a835f2bab8ad5d989aadb5d7c91676117f1f797597d5cf9bd008c43"
+    "bytes": 154226,
+    "sha256": "f1d3d14066b93012617454a09c9f4f632b81604d2ffd76bb1aa2c21dab78b749"
   },
   {
     "path": "app/panel/index.html",
